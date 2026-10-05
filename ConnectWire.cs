@@ -451,7 +451,8 @@ namespace WireTools
                 ShowHeader = true,
                 AllowMultipleSelection = true,
                 DataStore = _outputRows,
-                ContextMenu = CreateContextMenu()
+                ContextMenu = CreateContextMenu(),
+                ToolTip = LeftGridViewToolTip()
             };
 
             gridView.ColumnHeaderClick += OnLeftGridViewColumnHeaderClicked;
@@ -492,6 +493,11 @@ namespace WireTools
             return gridView;
         }
 
+        static string LeftGridViewToolTip()
+        {
+            return "Reorder ( \u2191/\u2193 + Ctrl )";
+        }
+
         private void OnLeftGridViewColumnHeaderClicked(object sender, GridColumnEventArgs e)
         {
             throw new NotImplementedException();
@@ -499,9 +505,29 @@ namespace WireTools
 
         void OnKeyDownLeftGridView(object sender, KeyEventArgs e)
         {
-            switch (e.Key)
+            switch (e.Key, e.Modifiers)
             {
-                case Keys.Delete:
+                case (Keys.Up, Keys.Control):
+                {
+                    if (sender is GridView gridView)
+                    {
+                        MoveRowsUp(gridView, _outputRows);
+                    }
+                    e.Handled = true;
+                    break;
+                }
+
+                case (Keys.Down, Keys.Control):
+                {
+                    if (sender is GridView gridView)
+                    {
+                        MoveRowsDown(gridView, _outputRows);
+                    }
+                    e.Handled = true;
+                    break;
+                }
+
+                case (Keys.Delete, Keys.None):
                 {
                     if (sender is GridView gridView)
                     {
@@ -511,7 +537,7 @@ namespace WireTools
                     break;
                 }
 
-                case Keys.Escape:
+                case (Keys.Escape, Keys.None):
                 {
                     if (sender is GridView gridView)
                     {
@@ -523,6 +549,40 @@ namespace WireTools
             }
         }
 
+        static void MoveRowsUp(GridView gridView, FilterCollection<ComponentData> collection)
+        {
+            var selectedRows = gridView.SelectedRows.OrderBy(r => r);
+
+            if (!selectedRows.Any() || selectedRows.First() == 0) { return; }
+
+            foreach (int index in selectedRows)
+            {
+                var temp = collection[index];
+                collection.RemoveAt(index);
+                collection.Insert(index - 1, temp);
+                gridView.SelectRow(index - 1);
+            }
+
+            gridView.Focus();
+        }
+
+        static void MoveRowsDown(GridView gridView, FilterCollection<ComponentData> collection)
+        {
+            var selectedRows = gridView.SelectedRows.OrderByDescending(r => r);
+
+            if (!selectedRows.Any() || selectedRows.First() == collection.Count - 1) { return; }
+
+            foreach (int index in selectedRows)
+            {
+                var temp = collection[index];
+                collection.RemoveAt(index);
+                collection.Insert(index + 1, temp);
+                gridView.SelectRow(index + 1);
+            }
+
+            gridView.Focus();
+        }
+
         GridView CreateRightGridView()
         {
             var gridView = new GridView
@@ -530,7 +590,8 @@ namespace WireTools
                 ShowHeader = true,
                 AllowMultipleSelection = true,
                 DataStore = _inputRows,
-                ContextMenu = CreateContextMenu()
+                ContextMenu = CreateContextMenu(),
+                ToolTip = RightGridViewToolTip()
             };
 
             gridView.ColumnHeaderClick += OnRightGridViewColumnHeaderClicked;
@@ -593,6 +654,11 @@ namespace WireTools
             return gridView;
         }
 
+        static string RightGridViewToolTip()
+        {
+            return "Reorder ( \u2191/\u2193 + Ctrl )";
+        }
+
         private void OnRightGridViewColumnHeaderClicked(object sender, GridColumnEventArgs e)
         {
             throw new NotImplementedException();
@@ -600,9 +666,29 @@ namespace WireTools
 
         void OnKeyDownRightGridView(object sender, KeyEventArgs e)
         {
-            switch (e.Key)
+            switch (e.Key, e.Modifiers)
             {
-                case Keys.Delete:
+                case (Keys.Up, Keys.Control):
+                {
+                    if (sender is GridView gridView)
+                    {
+                        MoveRowsUp(gridView, _inputRows);
+                    }
+                    e.Handled = true;
+                    break;
+                }
+
+                case (Keys.Down, Keys.Control):
+                {
+                    if (sender is GridView gridView)
+                    {
+                        MoveRowsDown(gridView, _inputRows);
+                    }
+                    e.Handled = true;
+                    break;
+                }
+
+                case (Keys.Delete, Keys.None):
                 {
                     if (sender is GridView gridView)
                     {
@@ -612,7 +698,7 @@ namespace WireTools
                     break;
                 }
 
-                case Keys.Escape:
+                case (Keys.Escape, Keys.None):
                 {
                     if (sender is GridView gridView)
                     {
