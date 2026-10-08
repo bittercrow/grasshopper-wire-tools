@@ -32,6 +32,7 @@ namespace WireTools
         GH_NamedView _ghNamedView = new();
         int _namedViewLength = 200;
         float _zoomFactor = 2;
+        string _searchText = "";
 
         /// <summary>
         /// Initializes a new instance of the ConnectWireForm class.
@@ -55,6 +56,9 @@ namespace WireTools
             _candidateGridView = CreateCandidateGridView();
             layout.Add(_candidateGridView);
             layout.EndCentered();
+
+            // Search FilterCollection
+            _candidateRows.Filter = SearchTextFilter;
 
             // Row 2: Update Button
             layout.AddSeparateRow(null, null, false, false, CreateAddButtons());
@@ -154,9 +158,9 @@ namespace WireTools
             }
         }
 
-        void OnSearchTextChanged(object sender, EventArgs e) => Search(_searchBox.Text);
+        void OnSearchTextChanged(object sender, EventArgs e) => Search();
 
-        void Search(string text)
+        void Search()
         {
             if (string.IsNullOrEmpty(text))
             {
@@ -165,11 +169,8 @@ namespace WireTools
                 return;
             }
 
-            var pattern = "*" + text + "*";
-            _candidateRows.Filter = row =>
-            {
-                return MatchesWildcard(row.Name, pattern) || MatchesWildcard(row.NickName, pattern) || MatchesWildcard(row.Groups, pattern);
-            };
+            _searchText = text;
+            _candidateRows.Refresh();
 
             if (_candidateRows.Count > 0)
             {
@@ -182,17 +183,6 @@ namespace WireTools
             }
         }
 
-        static bool MatchesWildcard(string value, string pattern)
-        {
-            if (string.IsNullOrEmpty(value))
-            {
-                return false;
-            }
-
-            var regexPattern = "^" + Regex.Escape(pattern).Replace("\\*", ".*") + "$";
-            return Regex.IsMatch(value, regexPattern, RegexOptions.IgnoreCase);
-        }
-
         int ChangeGridHeight(int rowCount)
         {
             int maxRowsToShow = 5; // Cap the display so it acts like a dropdown overlay
@@ -203,6 +193,21 @@ namespace WireTools
             int paddingSafety = 4; // Top/bottom border padding thickness
 
             return (rowsToCalculate * rowHeight) + headerHeight + paddingSafety;
+        }
+
+        bool SearchTextFilter(ComponentData data)
+        {
+            var text = _searchBox.Text;
+
+            if (string.IsNullOrEmpty(text))
+            {
+                return true;
+            }
+
+            return
+                data.Name.Contains(text, StringComparison.OrdinalIgnoreCase) ||
+                data.NickName.Contains(text, StringComparison.OrdinalIgnoreCase) ||
+                data.Groups.Contains(text, StringComparison.OrdinalIgnoreCase);
         }
         #endregion
 
@@ -834,7 +839,7 @@ namespace WireTools
         protected override void OnGotFocus(EventArgs e)
         {
             base.OnGotFocus(e);
-            RefreshComponentData();
+            if (string.IsNullOrEmpty(_searchBox.Text)) RefreshComponentData();
         }
         #endregion
     }

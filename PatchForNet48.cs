@@ -7,4 +7,18 @@ namespace System.Runtime.CompilerServices
     public static class IsExternalInit { }
 }
 
+namespace System
+{
+    // Workaround to support .NET Core+ 'Contains(string, StringComparison)' on .NET Framework 4.8.
+    public static class StringExtensions
+    {
+        public static bool Contains(this string source, string value, StringComparison comparisonType)
+        {
+            if (source == null) return false;
+            if (string.IsNullOrEmpty(value)) return true;
+
+            return source.IndexOf(value, comparisonType) >= 0;
+        }
+    }
+}
 #endif
