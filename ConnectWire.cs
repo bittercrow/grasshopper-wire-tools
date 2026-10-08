@@ -201,7 +201,7 @@ namespace WireTools
 
             if (string.IsNullOrEmpty(text))
             {
-                return true;
+                return false;
             }
 
             return
