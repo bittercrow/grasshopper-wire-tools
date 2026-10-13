@@ -1,9 +1,7 @@
-﻿using Eto.Forms;
 using Eto.Drawing;
 using Grasshopper;
 using Grasshopper.Kernel;
 using Grasshopper.Kernel.Special;
-using Rhino.Geometry;
 using Rhino.UI;
 using System;
 using System.Collections.Generic;
@@ -108,8 +106,7 @@ namespace WireTools
     {
         internal static void Redraw()
         {
-            var canvas = Instances.ActiveCanvas;
-            canvas.Invalidate();
+            Instances.ActiveCanvas?.Invalidate();
         }
     }
 
