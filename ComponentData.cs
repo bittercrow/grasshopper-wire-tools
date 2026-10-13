@@ -28,8 +28,7 @@ namespace WireTools
                 }
             }
         }
-        
-        internal string Groups => GhGroupData.CreateGhGroupData(GhObject);
+        internal string Groups => GhGroupData.CachedData?.TryGetValue(GhObject.InstanceGuid, out var groupNames) == true ? groupNames : string.Empty;
         
         internal Image Icon => GhObject.Icon_24x24.ToEto().WithSize(15, 15);
         
@@ -78,19 +77,30 @@ namespace WireTools
 
     static class GhGroupData
     {
-        internal static string CreateGhGroupData(IGH_DocumentObject obj)
+        internal static Dictionary<Guid, string> CachedData { get; set; }
+        
+        static Dictionary<Guid, string> GetGroupNamesByComponent()
         {
             var ghDoc = (Instances.ActiveCanvas?.Document) ?? throw new ArgumentException("No grasshopper document");
             
-            var guid = obj.Attributes.IsTopLevel
-                                ? obj.InstanceGuid
-                                : obj.Attributes.GetTopLevel.InstanceGuid;
-
-            return string.Join("-", ghDoc.Objects
+            return ghDoc.Objects
                 .OfType<GH_Group>()
-                .Where(g => g.ObjectIDs.Contains(guid))
-                .Select(h => h.NickName));
+                .SelectMany(g => g.ObjectIDs
+                                .Where(id => ghDoc.FindObject(id, true) is IGH_Component or IGH_Param)
+                                .Select(id => new { Id = id, Name = g.NickName }))
+                .GroupBy(x => x.Id)
+                .ToDictionary(g => g.Key, g => String.Join("-", g.Select(i => i.Name)));
+        }
 
+        static GhGroupData()
+        {
+            CachedData = GetGroupNamesByComponent();
+        }
+
+        internal static void Update()
+        {
+            CachedData.Clear();
+            CachedData = GetGroupNamesByComponent();
         }
     }
 

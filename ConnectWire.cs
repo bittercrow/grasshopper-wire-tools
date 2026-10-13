@@ -110,7 +110,10 @@ namespace WireTools
         void RefreshComponentData()
         {
             TryUpdateGhDocument();
+            GhGroupData.Update();
             TryBuildRows();
+            TryRebuildRows(_outputRows);
+            TryRebuildRows(_inputRows);
         }
 
         bool TryUpdateGhDocument()
@@ -147,6 +150,27 @@ namespace WireTools
             return true;
         }
 
+        bool TryRebuildRows(FilterCollection<ComponentData> collection)
+        {
+            if (collection.Count == 0) return false;
+
+            var items = collection
+                .Where(item => _ghDocument?.FindParameter(item.InstanceGuid) is not null)
+                .Select(item => item.GhObject)
+                .ToArray();
+            
+            collection.Clear();
+            
+            foreach(var item in items)
+            {
+                collection.Add(new ComponentData(item));
+            }
+
+            collection.Refresh();
+
+            return true;
+        }
+
         void SetCurrentView()
         {
             var canvas = Instances.ActiveCanvas;
@@ -162,14 +186,13 @@ namespace WireTools
 
         void Search()
         {
-            if (string.IsNullOrEmpty(text))
+            if (string.IsNullOrEmpty(_searchBox.Text))
             {
                 _candidateGridView.Visible = false;
                 _candidateGridView.UnselectAll();
                 return;
             }
 
-            _searchText = text;
             _candidateRows.Refresh();
 
             if (_candidateRows.Count > 0)
