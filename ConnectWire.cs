@@ -3,17 +3,11 @@ using Eto.Forms;
 using Grasshopper;
 using Grasshopper.GUI.Canvas;
 using Grasshopper.Kernel;
-using Grasshopper.Kernel.Special;
 
-using Rhino;
 using Rhino.UI;
 
 using System;
 using System.Collections.Generic; 
-using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Diagnostics.Eventing.Reader;
-using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 
