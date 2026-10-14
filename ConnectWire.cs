@@ -465,7 +465,7 @@ namespace WireTools
         }
         #endregion
 
-        #region Left and Right GridViews
+        #region Left GridView
         GridView CreateLeftGridView()
         {
             var gridView = new GridView
@@ -570,41 +570,9 @@ namespace WireTools
                 }
             }
         }
+        #endregion
 
-        static void MoveRowsUp(GridView gridView, FilterCollection<ComponentData> collection)
-        {
-            var selectedRows = gridView.SelectedRows.OrderBy(r => r);
-
-            if (!selectedRows.Any() || selectedRows.First() == 0) { return; }
-
-            foreach (int index in selectedRows)
-            {
-                var temp = collection[index];
-                collection.RemoveAt(index);
-                collection.Insert(index - 1, temp);
-                gridView.SelectRow(index - 1);
-            }
-
-            gridView.Focus();
-        }
-
-        static void MoveRowsDown(GridView gridView, FilterCollection<ComponentData> collection)
-        {
-            var selectedRows = gridView.SelectedRows.OrderByDescending(r => r);
-
-            if (!selectedRows.Any() || selectedRows.First() == collection.Count - 1) { return; }
-
-            foreach (int index in selectedRows)
-            {
-                var temp = collection[index];
-                collection.RemoveAt(index);
-                collection.Insert(index + 1, temp);
-                gridView.SelectRow(index + 1);
-            }
-
-            gridView.Focus();
-        }
-
+        #region Right GridView
         GridView CreateRightGridView()
         {
             var gridView = new GridView
@@ -730,6 +698,42 @@ namespace WireTools
                     break;
                 }
             }
+        }
+        #endregion
+
+        #region Common Methods for Left and Right GridViews
+        static void MoveRowsUp(GridView gridView, FilterCollection<ComponentData> collection)
+        {
+            var selectedRows = gridView.SelectedRows.OrderBy(r => r);
+
+            if (!selectedRows.Any() || selectedRows.First() == 0) { return; }
+
+            foreach (int index in selectedRows)
+            {
+                var temp = collection[index];
+                collection.RemoveAt(index);
+                collection.Insert(index - 1, temp);
+                gridView.SelectRow(index - 1);
+            }
+
+            gridView.Focus();
+        }
+
+        static void MoveRowsDown(GridView gridView, FilterCollection<ComponentData> collection)
+        {
+            var selectedRows = gridView.SelectedRows.OrderByDescending(r => r);
+
+            if (!selectedRows.Any() || selectedRows.First() == collection.Count - 1) { return; }
+
+            foreach (int index in selectedRows)
+            {
+                var temp = collection[index];
+                collection.RemoveAt(index);
+                collection.Insert(index + 1, temp);
+                gridView.SelectRow(index + 1);
+            }
+
+            gridView.Focus();
         }
         #endregion
 
