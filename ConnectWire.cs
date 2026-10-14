@@ -3,13 +3,11 @@ using Eto.Forms;
 using Grasshopper;
 using Grasshopper.GUI.Canvas;
 using Grasshopper.Kernel;
-
 using Rhino.UI;
 
 using System;
 using System.Collections.Generic; 
 using System.Linq;
-using System.Text.RegularExpressions;
 
 namespace WireTools
 {
@@ -26,7 +24,6 @@ namespace WireTools
         GH_NamedView _ghNamedView = new();
         int _namedViewLength = 200;
         float _zoomFactor = 2;
-        string _searchText = "";
 
         /// <summary>
         /// Initializes a new instance of the ConnectWireForm class.
@@ -155,7 +152,7 @@ namespace WireTools
             
             collection.Clear();
             
-            foreach(var item in items)
+            foreach (var item in items)
             {
                 collection.Add(new ComponentData(item));
             }
