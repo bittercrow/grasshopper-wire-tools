@@ -6,7 +6,7 @@ using Grasshopper.Kernel;
 using Rhino.UI;
 
 using System;
-using System.Collections.Generic; 
+using System.Collections.Generic;
 using System.Linq;
 
 namespace WireTools
@@ -149,9 +149,9 @@ namespace WireTools
                 .Where(item => _ghDocument?.FindParameter(item.InstanceGuid) is not null)
                 .Select(item => item.GhObject)
                 .ToArray();
-            
+
             collection.Clear();
-            
+
             foreach (var item in items)
             {
                 collection.Add(new ComponentData(item));
@@ -546,6 +546,26 @@ namespace WireTools
                     break;
                 }
 
+                case (Keys.Left, Keys.None):
+                {
+                    if (sender is GridView gridView)
+                    {
+                        RemoveWiredInputParamData(gridView.SelectedItems.OfType<ComponentData>());
+                    }
+                    e.Handled = true;
+                    break;
+                }
+
+                case (Keys.Right, Keys.None):
+                {
+                    if (sender is GridView gridView)
+                    {
+                        AddWiredInputParamData(gridView.SelectedItems.OfType<ComponentData>());
+                    }
+                    e.Handled = true;
+                    break;
+                }
+
                 case (Keys.Delete, Keys.None):
                 {
                     if (sender is GridView gridView)
@@ -675,6 +695,26 @@ namespace WireTools
                     break;
                 }
 
+                case (Keys.Left, Keys.None):
+                {
+                    if (sender is GridView gridView)
+                    {
+                        AddWiredOutputParamData(gridView.SelectedItems.OfType<ComponentData>());
+                    }
+                    e.Handled = true;
+                    break;
+                }
+
+                case (Keys.Right, Keys.None):
+                {
+                    if (sender is GridView gridView)
+                    {
+                        RemoveWiredOutputParamData(gridView.SelectedItems.OfType<ComponentData>());
+                    }
+                    e.Handled = true;
+                    break;
+                }
+
                 case (Keys.Delete, Keys.None):
                 {
                     if (sender is GridView gridView)
@@ -731,6 +771,88 @@ namespace WireTools
             }
 
             gridView.Focus();
+        }
+
+        void AddWiredInputParamData(IEnumerable<ComponentData> outputRows)
+        {
+            _rightGridView.UnselectAll();
+
+            var recipients = outputRows.Select(row => row.GhObject)
+                                        .OfType<IGH_Param>()
+                                        .SelectMany(param => param.Recipients);
+
+            foreach (var recipient in recipients)
+            {
+                if (_inputRows.Any(row => row.InstanceGuid == recipient.InstanceGuid))
+                {
+                    _inputRows.Where(row => row.InstanceGuid == recipient.InstanceGuid).ToList()
+                                .ForEach(row => _rightGridView.SelectRow(_inputRows.IndexOf(row)));
+                }
+                else
+                {
+                    _inputRows.Add(new ComponentData(recipient));
+                    _inputRows.Refresh();
+                    _rightGridView.SelectRow(_inputRows.Count - 1);
+                }
+            }
+        }
+
+        void RemoveWiredInputParamData(IEnumerable<ComponentData> outputRows)
+        {
+            var recipients = outputRows.Select(row => row.GhObject)
+                                        .OfType<IGH_Param>()
+                                        .SelectMany(param => param.Recipients);
+
+            foreach (var recipient in recipients)
+            {
+                if (!_inputRows.Any(row => row.InstanceGuid == recipient.InstanceGuid)) { continue; }
+
+                _inputRows.Where(row => row.InstanceGuid == recipient.InstanceGuid).ToList()
+                            .ForEach(row => _inputRows.Remove(row));
+
+                _inputRows.Refresh();
+            }
+        }
+
+        void AddWiredOutputParamData(IEnumerable<ComponentData> inputRows)
+        {
+            _leftGridView.UnselectAll();
+
+            var sources = inputRows.Select(row => row.GhObject)
+                                    .OfType<IGH_Param>()
+                                    .SelectMany(param => param.Sources);
+
+            foreach (var source in sources)
+            {
+                if (_outputRows.Any(row => row.InstanceGuid == source.InstanceGuid))
+                {
+                    _outputRows.Where(row => row.InstanceGuid == source.InstanceGuid).ToList()
+                                .ForEach(row => _leftGridView.SelectRow(_outputRows.IndexOf(row)));
+                }
+                else
+                {
+                    _outputRows.Add(new ComponentData(source));
+                    _outputRows.Refresh();
+                    _leftGridView.SelectRow(_outputRows.Count - 1);
+                }
+            }
+        }
+
+        void RemoveWiredOutputParamData(IEnumerable<ComponentData> inputRows)
+        {
+            var sources = inputRows.Select(row => row.GhObject)
+                                    .OfType<IGH_Param>()
+                                    .SelectMany(param => param.Sources);
+
+            foreach (var source in sources)
+            {
+                if (!_outputRows.Any(row => row.InstanceGuid == source.InstanceGuid)) { continue; }
+
+                _outputRows.Where(row => row.InstanceGuid == source.InstanceGuid).ToList()
+                            .ForEach(row => _outputRows.Remove(row));
+
+                _outputRows.Refresh();
+            }
         }
         #endregion
 
