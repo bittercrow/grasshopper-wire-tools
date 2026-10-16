@@ -517,7 +517,7 @@ namespace WireTools
 
         static string LeftGridViewToolTip()
         {
-            return "Reorder ( \u2191/\u2193 + Ctrl )";
+            return "Reorder ( Ctrl + \u2191/\u2193 )";
         }
 
         private void OnLeftGridViewColumnHeaderClicked(object sender, GridColumnEventArgs e)
@@ -678,7 +678,7 @@ namespace WireTools
 
         static string RightGridViewToolTip()
         {
-            return "Reorder ( \u2191/\u2193 + Ctrl )";
+            return "Reorder ( Ctrl + \u2191/\u2193 )";
         }
 
         private void OnRightGridViewColumnHeaderClicked(object sender, GridColumnEventArgs e)
