@@ -3,13 +3,11 @@ using Eto.Forms;
 using Grasshopper;
 using Grasshopper.GUI.Canvas;
 using Grasshopper.Kernel;
-
 using Rhino.UI;
 
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 
 namespace WireTools
 {
@@ -26,7 +24,6 @@ namespace WireTools
         GH_NamedView _ghNamedView = new();
         int _namedViewLength = 200;
         float _zoomFactor = 2;
-        string _searchText = "";
 
         /// <summary>
         /// Initializes a new instance of the ConnectWireForm class.
@@ -465,7 +462,7 @@ namespace WireTools
         }
         #endregion
 
-        #region Left and Right GridViews
+        #region Left GridView
         GridView CreateLeftGridView()
         {
             var gridView = new GridView
@@ -552,6 +549,26 @@ namespace WireTools
                     break;
                 }
 
+                case (Keys.Left, Keys.None):
+                {
+                    if (sender is GridView gridView)
+                    {
+                        RemoveWiredInputParamData(gridView.SelectedItems.OfType<ComponentData>());
+                    }
+                    e.Handled = true;
+                    break;
+                }
+
+                case (Keys.Right, Keys.None):
+                {
+                    if (sender is GridView gridView)
+                    {
+                        AddWiredInputParamData(gridView.SelectedItems.OfType<ComponentData>());
+                    }
+                    e.Handled = true;
+                    break;
+                }
+
                 case (Keys.Delete, Keys.None):
                 {
                     if (sender is GridView gridView)
@@ -573,41 +590,9 @@ namespace WireTools
                 }
             }
         }
+        #endregion
 
-        static void MoveRowsUp(GridView gridView, FilterCollection<ComponentData> collection)
-        {
-            var selectedRows = gridView.SelectedRows.OrderBy(r => r);
-
-            if (!selectedRows.Any() || selectedRows.First() == 0) { return; }
-
-            foreach (int index in selectedRows)
-            {
-                var temp = collection[index];
-                collection.RemoveAt(index);
-                collection.Insert(index - 1, temp);
-                gridView.SelectRow(index - 1);
-            }
-
-            gridView.Focus();
-        }
-
-        static void MoveRowsDown(GridView gridView, FilterCollection<ComponentData> collection)
-        {
-            var selectedRows = gridView.SelectedRows.OrderByDescending(r => r);
-
-            if (!selectedRows.Any() || selectedRows.First() == collection.Count - 1) { return; }
-
-            foreach (int index in selectedRows)
-            {
-                var temp = collection[index];
-                collection.RemoveAt(index);
-                collection.Insert(index + 1, temp);
-                gridView.SelectRow(index + 1);
-            }
-
-            gridView.Focus();
-        }
-
+        #region Right GridView
         GridView CreateRightGridView()
         {
             var gridView = new GridView
@@ -716,6 +701,26 @@ namespace WireTools
                     break;
                 }
 
+                case (Keys.Left, Keys.None):
+                {
+                    if (sender is GridView gridView)
+                    {
+                        AddWiredOutputParamData(gridView.SelectedItems.OfType<ComponentData>());
+                    }
+                    e.Handled = true;
+                    break;
+                }
+
+                case (Keys.Right, Keys.None):
+                {
+                    if (sender is GridView gridView)
+                    {
+                        RemoveWiredOutputParamData(gridView.SelectedItems.OfType<ComponentData>());
+                    }
+                    e.Handled = true;
+                    break;
+                }
+
                 case (Keys.Delete, Keys.None):
                 {
                     if (sender is GridView gridView)
@@ -735,6 +740,124 @@ namespace WireTools
                     e.Handled = true;
                     break;
                 }
+            }
+        }
+        #endregion
+
+        #region Common Methods for Left and Right GridViews
+        static void MoveRowsUp(GridView gridView, FilterCollection<ComponentData> collection)
+        {
+            var selectedRows = gridView.SelectedRows.OrderBy(r => r);
+
+            if (!selectedRows.Any() || selectedRows.First() == 0) { return; }
+
+            foreach (int index in selectedRows)
+            {
+                var temp = collection[index];
+                collection.RemoveAt(index);
+                collection.Insert(index - 1, temp);
+                gridView.SelectRow(index - 1);
+            }
+
+            gridView.Focus();
+        }
+
+        static void MoveRowsDown(GridView gridView, FilterCollection<ComponentData> collection)
+        {
+            var selectedRows = gridView.SelectedRows.OrderByDescending(r => r);
+
+            if (!selectedRows.Any() || selectedRows.First() == collection.Count - 1) { return; }
+
+            foreach (int index in selectedRows)
+            {
+                var temp = collection[index];
+                collection.RemoveAt(index);
+                collection.Insert(index + 1, temp);
+                gridView.SelectRow(index + 1);
+            }
+
+            gridView.Focus();
+        }
+
+        void AddWiredInputParamData(IEnumerable<ComponentData> outputRows)
+        {
+            _rightGridView.UnselectAll();
+
+            var recipients = outputRows.Select(row => row.GhObject)
+                                        .OfType<IGH_Param>()
+                                        .SelectMany(param => param.Recipients);
+
+            foreach (var recipient in recipients)
+            {
+                if (_inputRows.Any(row => row.InstanceGuid == recipient.InstanceGuid))
+                {
+                    _inputRows.Where(row => row.InstanceGuid == recipient.InstanceGuid).ToList()
+                                .ForEach(row => _rightGridView.SelectRow(_inputRows.IndexOf(row)));
+                }
+                else
+                {
+                    _inputRows.Add(new ComponentData(recipient));
+                    _inputRows.Refresh();
+                    _rightGridView.SelectRow(_inputRows.Count - 1);
+                }
+            }
+        }
+
+        void RemoveWiredInputParamData(IEnumerable<ComponentData> outputRows)
+        {
+            var recipients = outputRows.Select(row => row.GhObject)
+                                        .OfType<IGH_Param>()
+                                        .SelectMany(param => param.Recipients);
+
+            foreach (var recipient in recipients)
+            {
+                if (!_inputRows.Any(row => row.InstanceGuid == recipient.InstanceGuid)) { continue; }
+
+                _inputRows.Where(row => row.InstanceGuid == recipient.InstanceGuid).ToList()
+                            .ForEach(row => _inputRows.Remove(row));
+
+                _inputRows.Refresh();
+            }
+        }
+
+        void AddWiredOutputParamData(IEnumerable<ComponentData> inputRows)
+        {
+            _leftGridView.UnselectAll();
+
+            var sources = inputRows.Select(row => row.GhObject)
+                                    .OfType<IGH_Param>()
+                                    .SelectMany(param => param.Sources);
+
+            foreach (var source in sources)
+            {
+                if (_outputRows.Any(row => row.InstanceGuid == source.InstanceGuid))
+                {
+                    _outputRows.Where(row => row.InstanceGuid == source.InstanceGuid).ToList()
+                                .ForEach(row => _leftGridView.SelectRow(_outputRows.IndexOf(row)));
+                }
+                else
+                {
+                    _outputRows.Add(new ComponentData(source));
+                    _outputRows.Refresh();
+                    _leftGridView.SelectRow(_outputRows.Count - 1);
+                }
+            }
+        }
+
+        void RemoveWiredOutputParamData(IEnumerable<ComponentData> inputRows)
+        {
+            var sources = inputRows.Select(row => row.GhObject)
+                                    .OfType<IGH_Param>()
+                                    .SelectMany(param => param.Sources);
+
+            foreach (var source in sources)
+            {
+                if (!_outputRows.Any(row => row.InstanceGuid == source.InstanceGuid)) { continue; }
+
+                _outputRows.Where(row => row.InstanceGuid == source.InstanceGuid).ToList()
+                            .ForEach(row => _outputRows.Remove(row));
+
+                _outputRows.Refresh();
             }
         }
         #endregion
