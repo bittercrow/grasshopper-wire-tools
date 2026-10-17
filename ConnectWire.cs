@@ -7,7 +7,7 @@ using Grasshopper.Kernel;
 using Rhino.UI;
 
 using System;
-using System.Collections.Generic; 
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 
@@ -152,10 +152,10 @@ namespace WireTools
                 .Where(item => _ghDocument?.FindParameter(item.InstanceGuid) is not null)
                 .Select(item => item.GhObject)
                 .ToArray();
-            
+
             collection.Clear();
-            
-            foreach(var item in items)
+
+            foreach (var item in items)
             {
                 collection.Add(new ComponentData(item));
             }
@@ -517,7 +517,10 @@ namespace WireTools
 
         static string LeftGridViewToolTip()
         {
-            return "Reorder ( Ctrl + \u2191/\u2193 )";
+            return "Reorder Rows ( Ctrl + \u2191/\u2193 )\n" +
+                "Add/Remove Wired Params (\u2192 / \u2190)\n" +
+                "Delete Rows ( Del )\n" +
+                "Unselect All ( Esc )";
         }
 
         private void OnLeftGridViewColumnHeaderClicked(object sender, GridColumnEventArgs e)
@@ -678,7 +681,10 @@ namespace WireTools
 
         static string RightGridViewToolTip()
         {
-            return "Reorder ( Ctrl + \u2191/\u2193 )";
+            return "Reorder Rows ( Ctrl + \u2191/\u2193 )\n" +
+                "Add/Remove Wired Params (\u2190 / \u2192)\n" +
+                "Delete Rows ( Del )\n" +
+                "Unselect All ( Esc )";
         }
 
         private void OnRightGridViewColumnHeaderClicked(object sender, GridColumnEventArgs e)
