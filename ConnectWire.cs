@@ -105,9 +105,12 @@ namespace WireTools
         {
             TryUpdateGhDocument();
             GhGroupData.Update();
-            TryBuildRows();
-            TryRebuildRows(_outputRows);
-            TryRebuildRows(_inputRows);
+            using (_candidateGridView.SelectionPreserver) 
+                TryBuildRows();
+            using (_leftGridView.SelectionPreserver)
+                TryRebuildRows(_outputRows);
+            using (_rightGridView.SelectionPreserver)
+                TryRebuildRows(_inputRows);
         }
 
         bool TryUpdateGhDocument()
