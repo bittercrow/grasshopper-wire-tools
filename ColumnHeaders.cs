@@ -8,11 +8,11 @@ namespace WireTools
 {
     static class ColumnHeaders
     {
-        public static (int Enum, string Text) Name => (0, "Name");
-        public static (int Enum, string Text) NickName => (1, "Nickname");
-        public static (int Enum, string Text) Groups => (2, "Groups");
-        public static (int Enum, string Text) DrawIcon => (3, "Draw Icon");
-        public static (int Enum, string Text) WireDisplay => (4, "Wire Display");
-        public static (int Enum, string Text) Icon => (5, "");
+        public static (int Enum, string Text) Icon => (0, "");
+        public static (int Enum, string Text) Name => (1, "Name");
+        public static (int Enum, string Text) NickName => (2, "Nickname");
+        public static (int Enum, string Text) Groups => (3, "Groups");
+        public static (int Enum, string Text) DrawIcon => (4, "Draw Icon");
+        public static (int Enum, string Text) WireDisplay => (5, "Wire Display");
     }
 }

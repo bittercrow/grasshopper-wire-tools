@@ -19,6 +19,9 @@ namespace WireTools
         readonly GridView _candidateGridView;
         readonly GridView _leftGridView;
         readonly GridView _rightGridView;
+        List<int> _preservedSelectedCandidateRows = new();
+        List<int> _preservedSelectedOutputRows = new();
+        List<int> _preservedSelectedInputRows = new();
         readonly SearchBox _searchBox;
         GH_Document _ghDocument;
         GH_NamedView _ghNamedView = new();
@@ -240,6 +243,8 @@ namespace WireTools
             gridView.ColumnHeaderClick += OnCandidateGridViewColumnHeaderClicked;
             gridView.SelectedItemsChanged += OnSelectedItemsChanged;
             gridView.KeyDown += OnCandidateGridViewKeyDown;
+            gridView.CellClick += OnCellClickCandidateGridView;
+            gridView.MouseUp += OnMouseUpCandidatgeGridView;
 
             gridView.Columns.Add(new GridColumn
             {
@@ -386,6 +391,36 @@ namespace WireTools
 
             return null;
         }
+
+        void OnCellClickCandidateGridView(object sender, GridCellMouseEventArgs e)
+        {
+            if (e.Row >= 0 && sender is GridView gridView)
+            {
+                if (e.GridColumn.HeaderText == ColumnHeaders.Icon.Text || e.GridColumn.HeaderText == ColumnHeaders.Name.Text)
+                {
+                    if (_preservedSelectedCandidateRows.Contains(e.Row))
+                    {
+                        _preservedSelectedCandidateRows.Remove(e.Row);
+                    }
+                    else
+                    {
+                        _preservedSelectedCandidateRows.Add(e.Row);
+                    }
+
+                    gridView.SelectedRows = _preservedSelectedCandidateRows.ToArray();
+
+                    e.Handled = true;
+                }
+            }
+        }
+
+        void OnMouseUpCandidatgeGridView(object sender, MouseEventArgs e)
+        {
+            if (sender is GridView gridView)
+            {
+                _preservedSelectedCandidateRows = gridView.SelectedRows.ToList();
+            }
+        }
         #endregion
 
         #region Add Buttons for Output and Input
@@ -476,6 +511,8 @@ namespace WireTools
 
             gridView.ColumnHeaderClick += OnLeftGridViewColumnHeaderClicked;
             gridView.KeyDown += OnKeyDownLeftGridView;
+            gridView.CellClick += OnCellClickLeftGridView;
+            gridView.MouseUp += OnMouseUpLeftGridView;
 
             gridView.Columns.Add(new GridColumn
             {
@@ -590,6 +627,36 @@ namespace WireTools
                 }
             }
         }
+        
+        void OnCellClickLeftGridView(object sender, GridCellMouseEventArgs e)
+        {
+            if (e.Row >= 0 && sender is GridView gridView)
+            {
+                if (e.GridColumn.HeaderText == ColumnHeaders.Icon.Text || e.GridColumn.HeaderText == ColumnHeaders.Name.Text)
+                {
+                    if (_preservedSelectedOutputRows.Contains(e.Row))
+                    {
+                        _preservedSelectedOutputRows.Remove(e.Row);
+                    }
+                    else
+                    {
+                        _preservedSelectedOutputRows.Add(e.Row);
+                    }
+
+                    gridView.SelectedRows = _preservedSelectedOutputRows.ToArray();
+                    
+                    e.Handled = true;
+                }
+            }
+        }
+
+        void OnMouseUpLeftGridView(object sender, MouseEventArgs e)
+        {
+            if (sender is GridView gridView)
+            {
+                _preservedSelectedOutputRows = gridView.SelectedRows.ToList();
+            }
+        }
         #endregion
 
         #region Right GridView
@@ -606,6 +673,8 @@ namespace WireTools
 
             gridView.ColumnHeaderClick += OnRightGridViewColumnHeaderClicked;
             gridView.KeyDown += OnKeyDownRightGridView;
+            gridView.CellClick += OnCellClickRightGridView;
+            gridView.MouseUp += OnMouseUpRightGridView;
 
             gridView.Columns.Add(new GridColumn
             {
@@ -740,6 +809,35 @@ namespace WireTools
                     e.Handled = true;
                     break;
                 }
+            }
+        }
+        void OnCellClickRightGridView(object sender, GridCellMouseEventArgs e)
+        {
+            if (e.Row >= 0 && sender is GridView gridView)
+            {
+                if (e.GridColumn.HeaderText == ColumnHeaders.Icon.Text || e.GridColumn.HeaderText == ColumnHeaders.Name.Text)
+                {
+                    if (_preservedSelectedInputRows.Contains(e.Row))
+                    {
+                        _preservedSelectedInputRows.Remove(e.Row);
+                    }
+                    else
+                    {
+                        _preservedSelectedInputRows.Add(e.Row);
+                    }
+
+                    gridView.SelectedRows = _preservedSelectedInputRows.ToArray();
+
+                    e.Handled = true;
+                }
+            }
+        }
+
+        void OnMouseUpRightGridView(object sender, MouseEventArgs e)
+        {
+            if (sender is GridView gridView)
+            {
+                _preservedSelectedInputRows = gridView.SelectedRows.ToList();
             }
         }
         #endregion
