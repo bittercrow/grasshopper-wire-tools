@@ -1,18 +1,11 @@
 ﻿using Grasshopper;
-using Grasshopper.Documentation;
 using Grasshopper.GUI;
 using Grasshopper.GUI.Canvas;
 using Grasshopper.Kernel;
-using Rhino;
-using Rhino.DocObjects;
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Drawing;
-using System.IO;
 using System.Reflection;
-using System.Resources;
-using System.Runtime.Versioning;
 using System.Windows.Forms;
 
 
@@ -28,7 +21,7 @@ namespace WireTools
         //Return a short string describing the purpose of this GHA library.
         public override string Description => "This plugin adds Wire Tools to Grasshopper.";
 
-        public override Guid Id => new Guid("f0fa6d9a-5540-4b22-8a3a-ef8b04338108");
+        public override Guid Id => new("f0fa6d9a-5540-4b22-8a3a-ef8b04338108");
 
         //Return a string identifying you or your company.
         public override string AuthorName => "TeruS";
@@ -42,7 +35,7 @@ namespace WireTools
 
     public class AddCommandsPriority : GH_AssemblyPriority
     {
-        ToolStripMenuItem _menuItem = new("WireTools", Properties.Resources.Icon16, OnClick);
+        readonly ToolStripMenuItem _menuItem = new("WireTools", Properties.Resources.Icon16, OnClick);
 
         public override GH_LoadingInstruction PriorityLoad()
         {
@@ -78,7 +71,7 @@ namespace WireTools
 
         }
 
-        void AddToolbarButton()
+        static void AddToolbarButton()
         {
             Type editorType = typeof(GH_DocumentEditor);
             BindingFlags binding = BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.GetField;
@@ -86,12 +79,14 @@ namespace WireTools
             FieldInfo field = editorType.GetField("_CanvasToolbar", binding);
 
             object fieldInstance = field.GetValue(Instances.DocumentEditor);
-            ToolStrip toolstrip = fieldInstance as ToolStrip;
-            //var toolstrip = Grasshopper.Instances.DocumentEditor.Controls[0].Controls[1] as ToolStrip;
-            if (toolstrip == null)
-                return;
-
-            toolstrip.Items.Add(null, Properties.Resources.Icon24, OnClick);
+            if (fieldInstance is ToolStrip toolstrip)
+            {
+                toolstrip.Items.Add(null, Properties.Resources.Icon24, OnClick);
+            }
+            else 
+            { 
+                return; 
+            }
         }
 
         static void OnClick(object sender, EventArgs e)
@@ -127,7 +122,5 @@ namespace WireTools
                 shortcuts.ForEach(e.AppendItem);
             };
         }
-
-        public GH_DocumentEditor.AggregateShortcutMenuItemsEventHandler handleThis { get; set; }
     }
 }

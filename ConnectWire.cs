@@ -24,9 +24,9 @@ namespace WireTools
         List<int> _preservedSelectedInputRows = new();
         readonly SearchBox _searchBox;
         GH_Document _ghDocument;
-        GH_NamedView _ghNamedView = new();
-        int _namedViewLength = 200;
-        float _zoomFactor = 2;
+        readonly GH_NamedView _ghNamedView = new();
+        readonly int _namedViewLength = 200;
+        readonly float _zoomFactor = 2;
 
         /// <summary>
         /// Initializes a new instance of the ConnectWireForm class.
@@ -132,8 +132,8 @@ namespace WireTools
                 return false;
             }
 
-            var objs = _ghDocument.Objects;
-            var filtered = objs.Where(obj => obj is IGH_Component or IGH_Param);
+            var objects = _ghDocument.Objects;
+            var filtered = objects.Where(obj => obj is IGH_Component or IGH_Param);
 
             _candidateRows.Clear();
 
@@ -203,7 +203,7 @@ namespace WireTools
             }
         }
 
-        int ChangeGridHeight(int rowCount)
+        static int ChangeGridHeight(int rowCount)
         {
             int maxRowsToShow = 5; // Cap the display so it acts like a dropdown overlay
             int rowsToCalculate = Math.Min(rowCount, maxRowsToShow);
@@ -247,7 +247,7 @@ namespace WireTools
             gridView.SelectedItemsChanged += OnSelectedItemsChanged;
             gridView.KeyDown += OnCandidateGridViewKeyDown;
             gridView.CellClick += OnCellClickCandidateGridView;
-            gridView.MouseUp += OnMouseUpCandidatgeGridView;
+            gridView.MouseUp += OnMouseUpCandidateGridView;
 
             gridView.Columns.Add(new GridColumn
             {
@@ -417,7 +417,7 @@ namespace WireTools
             }
         }
 
-        void OnMouseUpCandidatgeGridView(object sender, MouseEventArgs e)
+        void OnMouseUpCandidateGridView(object sender, MouseEventArgs e)
         {
             if (sender is GridView gridView)
             {
@@ -560,7 +560,7 @@ namespace WireTools
                 "Unselect All ( Esc )";
         }
 
-        private void OnLeftGridViewColumnHeaderClicked(object sender, GridColumnEventArgs e)
+        void OnLeftGridViewColumnHeaderClicked(object sender, GridColumnEventArgs e)
         {
             throw new NotImplementedException();
         }
@@ -613,7 +613,8 @@ namespace WireTools
                 {
                     if (sender is GridView gridView)
                     {
-                        foreach (ComponentData item in gridView.SelectedItems.ToArray()) { _outputRows.Remove(item); }
+                        gridView.SelectedItems.OfType<ComponentData>().ToList()
+                            .ForEach(item => _outputRows.Remove(item));
                     }
                     e.Handled = true;
                     break;
@@ -744,7 +745,7 @@ namespace WireTools
                 "Unselect All ( Esc )";
         }
 
-        private void OnRightGridViewColumnHeaderClicked(object sender, GridColumnEventArgs e)
+        void OnRightGridViewColumnHeaderClicked(object sender, GridColumnEventArgs e)
         {
             throw new NotImplementedException();
         }
@@ -797,7 +798,8 @@ namespace WireTools
                 {
                     if (sender is GridView gridView)
                     {
-                        foreach (ComponentData item in gridView.SelectedItems.ToArray()) { _inputRows.Remove(item); }
+                        gridView.SelectedItems.OfType<ComponentData>().ToList()
+                            .ForEach(item => _inputRows.Remove(item));
                     }
                     e.Handled = true;
                     break;
