@@ -19,9 +19,6 @@ namespace WireTools
         readonly GridView _candidateGridView;
         readonly GridView _leftGridView;
         readonly GridView _rightGridView;
-        List<int> _preservedSelectedCandidateRows = new();
-        List<int> _preservedSelectedOutputRows = new();
-        List<int> _preservedSelectedInputRows = new();
         readonly SearchBox _searchBox;
         GH_Document _ghDocument;
         readonly GH_NamedView _ghNamedView = new();
@@ -246,8 +243,7 @@ namespace WireTools
             gridView.ColumnHeaderClick += OnCandidateGridViewColumnHeaderClicked;
             gridView.SelectedItemsChanged += OnSelectedItemsChanged;
             gridView.KeyDown += OnCandidateGridViewKeyDown;
-            gridView.CellClick += OnCellClickCandidateGridView;
-            gridView.MouseUp += OnMouseUpCandidateGridView;
+            gridView.MouseDown += OnMouseDownGridView;
 
             gridView.Columns.Add(new GridColumn
             {
@@ -394,36 +390,6 @@ namespace WireTools
 
             return null;
         }
-
-        void OnCellClickCandidateGridView(object sender, GridCellMouseEventArgs e)
-        {
-            if (e.Row >= 0 && sender is GridView gridView)
-            {
-                if (e.GridColumn.HeaderText == ColumnHeaders.Icon.Text || e.GridColumn.HeaderText == ColumnHeaders.Name.Text)
-                {
-                    if (_preservedSelectedCandidateRows.Contains(e.Row))
-                    {
-                        _preservedSelectedCandidateRows.Remove(e.Row);
-                    }
-                    else
-                    {
-                        _preservedSelectedCandidateRows.Add(e.Row);
-                    }
-
-                    gridView.SelectedRows = _preservedSelectedCandidateRows.ToArray();
-
-                    e.Handled = true;
-                }
-            }
-        }
-
-        void OnMouseUpCandidateGridView(object sender, MouseEventArgs e)
-        {
-            if (sender is GridView gridView)
-            {
-                _preservedSelectedCandidateRows = gridView.SelectedRows.ToList();
-            }
-        }
         #endregion
 
         #region Add Buttons for Output and Input
@@ -514,8 +480,7 @@ namespace WireTools
 
             gridView.ColumnHeaderClick += OnLeftGridViewColumnHeaderClicked;
             gridView.KeyDown += OnKeyDownLeftGridView;
-            gridView.CellClick += OnCellClickLeftGridView;
-            gridView.MouseUp += OnMouseUpLeftGridView;
+            gridView.MouseDown += OnMouseDownGridView;
 
             gridView.Columns.Add(new GridColumn
             {
@@ -631,36 +596,6 @@ namespace WireTools
                 }
             }
         }
-        
-        void OnCellClickLeftGridView(object sender, GridCellMouseEventArgs e)
-        {
-            if (e.Row >= 0 && sender is GridView gridView)
-            {
-                if (e.GridColumn.HeaderText == ColumnHeaders.Icon.Text || e.GridColumn.HeaderText == ColumnHeaders.Name.Text)
-                {
-                    if (_preservedSelectedOutputRows.Contains(e.Row))
-                    {
-                        _preservedSelectedOutputRows.Remove(e.Row);
-                    }
-                    else
-                    {
-                        _preservedSelectedOutputRows.Add(e.Row);
-                    }
-
-                    gridView.SelectedRows = _preservedSelectedOutputRows.ToArray();
-                    
-                    e.Handled = true;
-                }
-            }
-        }
-
-        void OnMouseUpLeftGridView(object sender, MouseEventArgs e)
-        {
-            if (sender is GridView gridView)
-            {
-                _preservedSelectedOutputRows = gridView.SelectedRows.ToList();
-            }
-        }
         #endregion
 
         #region Right GridView
@@ -677,8 +612,7 @@ namespace WireTools
 
             gridView.ColumnHeaderClick += OnRightGridViewColumnHeaderClicked;
             gridView.KeyDown += OnKeyDownRightGridView;
-            gridView.CellClick += OnCellClickRightGridView;
-            gridView.MouseUp += OnMouseUpRightGridView;
+            gridView.MouseDown += OnMouseDownGridView;
 
             gridView.Columns.Add(new GridColumn
             {
@@ -816,38 +750,49 @@ namespace WireTools
                 }
             }
         }
-        void OnCellClickRightGridView(object sender, GridCellMouseEventArgs e)
+        #endregion
+
+        #region Common Methods for Left and Right GridViews
+        void OnMouseDownGridView(object sender, MouseEventArgs e)
         {
-            if (e.Row >= 0 && sender is GridView gridView)
+            switch (e.Buttons, e.Modifiers)
             {
-                if (e.GridColumn.HeaderText == ColumnHeaders.Icon.Text || e.GridColumn.HeaderText == ColumnHeaders.Name.Text)
+                case (MouseButtons.Primary, Keys.None):
                 {
-                    if (_preservedSelectedInputRows.Contains(e.Row))
+                    if (sender is GridView gridView)
                     {
-                        _preservedSelectedInputRows.Remove(e.Row);
+                        e.Handled = ToggleRowSelection(gridView, e.Location);
                     }
-                    else
-                    {
-                        _preservedSelectedInputRows.Add(e.Row);
-                    }
-
-                    gridView.SelectedRows = _preservedSelectedInputRows.ToArray();
-
-                    e.Handled = true;
+                    break;
                 }
             }
         }
 
-        void OnMouseUpRightGridView(object sender, MouseEventArgs e)
+        static bool ToggleRowSelection(GridView gridView, PointF location)
         {
-            if (sender is GridView gridView)
+            var gridCell = gridView.GetCellAt(location);
+
+            if (gridCell == null || gridCell.RowIndex < 0 || gridCell.ColumnIndex < 0) { return false; }
+
+            if (gridCell.ColumnIndex <= ColumnHeaders.Name.Enum)
             {
-                _preservedSelectedInputRows = gridView.SelectedRows.ToList();
+                if (gridView.SelectedRows.Contains(gridCell.RowIndex))
+                {
+                    gridView.UnselectRow(gridCell.RowIndex);
+                    return true;
+                }
+                else
+                {
+                    gridView.SelectRow(gridCell.RowIndex);
+                    return true;
+                }
+            }
+            else
+            {
+                return false;
             }
         }
-        #endregion
 
-        #region Common Methods for Left and Right GridViews
         static void MoveRowsUp(GridView gridView, FilterCollection<ComponentData> collection)
         {
             var selectedRows = gridView.SelectedRows.OrderBy(r => r);
