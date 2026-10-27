@@ -786,13 +786,15 @@ namespace WireTools
                 if (gridView.SelectedRows.Contains(gridCell.RowIndex))
                 {
                     gridView.UnselectRow(gridCell.RowIndex);
-                    return true;
                 }
                 else
                 {
                     gridView.SelectRow(gridCell.RowIndex);
-                    return true;
                 }
+
+                gridView.Focus();
+
+                return true;
             }
             else
             {
