@@ -102,7 +102,7 @@ namespace WireTools
         {
             TryUpdateGhDocument();
             GhGroupData.Update();
-            using (_candidateGridView.SelectionPreserver) 
+            using (_candidateGridView.SelectionPreserver)
                 TryBuildRows();
             using (_leftGridView.SelectionPreserver)
                 TryRebuildRows(_outputRows);
@@ -233,10 +233,10 @@ namespace WireTools
         {
             var gridView = new GridView
             {
+                ID = "CandidateGridView",
                 ShowHeader = true,
                 AllowMultipleSelection = true,
                 DataStore = _candidateRows,
-                ContextMenu = CreateContextMenu(),
                 Visible = false
             };
 
@@ -471,10 +471,10 @@ namespace WireTools
         {
             var gridView = new GridView
             {
+                ID = "LeftGridView",
                 ShowHeader = true,
                 AllowMultipleSelection = true,
                 DataStore = _outputRows,
-                ContextMenu = CreateContextMenu(),
                 ToolTip = LeftGridViewToolTip()
             };
 
@@ -603,10 +603,10 @@ namespace WireTools
         {
             var gridView = new GridView
             {
+                ID = "RightGridView",
                 ShowHeader = true,
                 AllowMultipleSelection = true,
                 DataStore = _inputRows,
-                ContextMenu = CreateContextMenu(),
                 ToolTip = RightGridViewToolTip()
             };
 
@@ -755,15 +755,22 @@ namespace WireTools
         #region Common Methods for Left and Right GridViews
         void OnMouseDownGridView(object sender, MouseEventArgs e)
         {
-            switch (e.Buttons, e.Modifiers)
+            if (sender is GridView gridView)
             {
-                case (MouseButtons.Primary, Keys.None):
+                switch (e.Buttons, e.Modifiers)
                 {
-                    if (sender is GridView gridView)
+                    case (MouseButtons.Primary, Keys.None):
                     {
                         e.Handled = ToggleRowSelection(gridView, e.Location);
+                        break;
                     }
-                    break;
+
+                    case (MouseButtons.Alternate, Keys.None):
+                    {
+                        if (gridView.ID == "CandidateGridView") return;
+                        gridView.ContextMenu = CreateContextMenuGridView(gridView, e.Location);
+                        return;
+                    }
                 }
             }
         }
@@ -910,6 +917,295 @@ namespace WireTools
         }
         #endregion
 
+        #region ContextMenu
+
+        static ContextMenu CreateContextMenuGridView(GridView gridView, PointF location)
+        {
+            var gridCell = gridView.GetCellAt(location);
+
+            if (gridCell == null || gridCell.RowIndex < 0 || gridCell.ColumnIndex < 0) { return null; }
+
+            if (gridCell.ColumnIndex == ColumnHeaders.NickName.Enum)
+            {
+                SelectNicknameIfNotSelected(gridView, location);
+                ModifySelectedNicknameDialog(gridView, location);
+                return null;
+            }
+
+            else if (gridCell.ColumnIndex == ColumnHeaders.DrawIcon.Enum)
+            {
+                SubMenuItem selectedRowsMenu = new() { Text = "Selected Params..." };
+
+                ButtonMenuItem button0 = new() { Text = ComponentData.DrawIconOptions[0] };
+                ButtonMenuItem button1 = new() { Text = ComponentData.DrawIconOptions[1] };
+                ButtonMenuItem button2 = new() { Text = ComponentData.DrawIconOptions[2] };
+
+                button0.Click += (s, e) => ModifySelectedComponentData(gridView, ColumnHeaders.DrawIcon.Enum, ComponentData.DrawIconOptions[0]);
+                button1.Click += (s, e) => ModifySelectedComponentData(gridView, ColumnHeaders.DrawIcon.Enum, ComponentData.DrawIconOptions[1]);
+                button2.Click += (s, e) => ModifySelectedComponentData(gridView, ColumnHeaders.DrawIcon.Enum, ComponentData.DrawIconOptions[2]);
+
+                selectedRowsMenu.Items.AddRange(new MenuItem[] { button0, button1, button2 });
+
+                ContextMenu contextMenu = new();
+                contextMenu.Items.Add(selectedRowsMenu);
+                contextMenu.Items.Add(new SeparatorMenuItem());
+                contextMenu.Items.AddRange(CommonContextMenuItems(gridView));
+
+                return contextMenu;
+            }
+
+            else if (gridCell.ColumnIndex == ColumnHeaders.WireDisplay.Enum)
+            {
+                ButtonMenuItem selectedRowsMenu = new() { Text = "Selected Params..." };
+
+                ButtonMenuItem button0 = new() { Text = ComponentData.WireDisplayOptions[0] };
+                ButtonMenuItem button1 = new() { Text = ComponentData.WireDisplayOptions[1] };
+                ButtonMenuItem button2 = new() { Text = ComponentData.WireDisplayOptions[2] };
+
+                button0.Click += (s, e) => ModifySelectedComponentData(gridView, ColumnHeaders.WireDisplay.Enum, ComponentData.WireDisplayOptions[0]);
+                button1.Click += (s, e) => ModifySelectedComponentData(gridView, ColumnHeaders.WireDisplay.Enum, ComponentData.WireDisplayOptions[1]);
+                button2.Click += (s, e) => ModifySelectedComponentData(gridView, ColumnHeaders.WireDisplay.Enum, ComponentData.WireDisplayOptions[2]);
+
+                selectedRowsMenu.Items.AddRange(new MenuItem[] { button0, button1, button2 });
+
+                ContextMenu contextMenu = new();
+                contextMenu.Items.Add(selectedRowsMenu);
+                contextMenu.Items.Add(new SeparatorMenuItem());
+                contextMenu.Items.AddRange(CommonContextMenuItems(gridView));
+
+                return contextMenu;
+            }
+
+            else
+            {
+                ContextMenu contextMenu = new();
+                contextMenu.Items.AddRange(CommonContextMenuItems(gridView));
+
+                return contextMenu;
+            }
+        }
+
+        static MenuItem[] CommonContextMenuItems(GridView gridView)
+        {
+            ButtonMenuItem button0 = new() { Text = "Clear Table" };
+            button0.Click += (s, e) => ClearRows(gridView);
+
+            ButtonMenuItem button1 = new() { Text = "Remove Selected" };
+            button1.Click += (s, e) => RemoveSelectedRows(gridView);
+
+            return new[] { button0, button1 };
+        }
+
+        static void SelectNicknameIfNotSelected(GridView gridView, PointF location)
+        {
+            // This method makes sure that an editable text cell can be selected when the RMB is clicked on it.
+
+            var gridCell = gridView.GetCellAt(location);
+
+            if (gridCell == null || gridCell.RowIndex < 0 || gridCell.ColumnIndex < 0) { return; }
+
+            if (gridCell.ColumnIndex == ColumnHeaders.NickName.Enum)
+            {
+                if (!gridView.SelectedRows.Contains(gridCell.RowIndex))
+                {
+                    gridView.UnselectAll();
+                    gridView.SelectRow(gridCell.RowIndex);
+                }
+            }
+        }
+
+        static void ModifySelectedNicknameDialog(GridView gridView, PointF location)
+        {
+            var selectedRows = gridView.SelectedRows;
+
+            if (!selectedRows.Any()) { return; }
+
+            var preservedNicknameAndIndex = gridView.SelectedItems.OfType<ComponentData>()
+                .Select(item => item.NickName)
+                .Zip(selectedRows, (item, row) => (item, row)).ToArray();
+
+            Form contextMenu = new()
+            {
+                WindowStyle = WindowStyle.None,
+                Resizable = false,
+                ShowInTaskbar = false,
+                AutoSize = true,
+                Location = new Point(gridView.PointToScreen(location)),
+                Topmost = true,
+            };
+            contextMenu.UseRhinoStyle();
+            contextMenu.LostFocus += (s, e) => { contextMenu.Close(); };
+
+            TextBox textBox = new() { PlaceholderText = "Type Selected Nickname..." };
+            textBox.KeyDown += (s, e) =>
+            {
+                if (e.Key == Keys.Enter) contextMenu.Close();
+
+                else if (e.Key == Keys.Escape)
+                {
+                    if (gridView.DataStore is FilterCollection<ComponentData> collection)
+                    {
+                        foreach ((var nickname, var index) in preservedNicknameAndIndex)
+                        {
+                            collection[index].NickName = nickname;
+                            collection.Refresh();
+                        }
+                    }
+                    contextMenu.Close();
+                }
+
+                else if (e.Key == Keys.Z && e.Modifiers == Keys.Control)
+                {
+                    if (gridView.DataStore is FilterCollection<ComponentData> collection)
+                    {
+                        foreach ((var nickname, var index) in preservedNicknameAndIndex)
+                        {
+                            collection[index].NickName = nickname;
+                            collection.Refresh();
+                        }
+                    }
+                }
+            };
+            textBox.TextChanging += ModifySelectedNickname(gridView);
+
+            Panel separator = new()
+            {
+                BackgroundColor = SystemColors.DisabledText,
+                Height = 2
+            };
+
+            Label clearAllButton = new() { Text = "Clear Table" };
+            var labelHeight = (int)(2.5 * clearAllButton.Font.Size);
+            clearAllButton.Size = new Size(-1, labelHeight);
+
+            ImageView dummyIcon1 = new() { Size = new Size(16, 16) };
+
+            Label removeSelectedButton = new()
+            {
+                Text = "Remove Selected",
+                Size = new Size(-1, labelHeight)
+            };
+
+            ImageView dummyIcon2 = new() { Size = new Size(16, 16) };
+
+            StackLayout menuButtonLayout1 = new()
+            {
+                Orientation = Orientation.Horizontal,
+                VerticalContentAlignment = VerticalAlignment.Center,
+                Spacing = 10,
+                Items = { dummyIcon1, clearAllButton },
+            };
+            menuButtonLayout1.MouseMove += (s, e) => menuButtonLayout1.BackgroundColor = SystemColors.Selection;
+            var defaultBackgroundColor = new Color(menuButtonLayout1.BackgroundColor);
+            menuButtonLayout1.MouseLeave += (s, e) => menuButtonLayout1.BackgroundColor = defaultBackgroundColor;
+            menuButtonLayout1.MouseUp += (s, e) =>
+            {
+                ClearRows(gridView);
+                contextMenu.Close();
+            };
+
+            StackLayout menuButtonLayout2 = new()
+            {
+                Orientation = Orientation.Horizontal,
+                VerticalContentAlignment = VerticalAlignment.Center,
+                Spacing = 10,
+                Items = { dummyIcon2, removeSelectedButton }
+            };
+            menuButtonLayout2.MouseMove += (s, e) => menuButtonLayout2.BackgroundColor = SystemColors.Selection;
+            menuButtonLayout2.MouseLeave += (s, e) => menuButtonLayout2.BackgroundColor = defaultBackgroundColor;
+            menuButtonLayout2.MouseUp += (s, e) =>
+            {
+                RemoveSelectedRows(gridView);
+                contextMenu.Close();
+            };
+
+            DynamicLayout layout = new() { Padding = new Padding(5), Spacing = new Size(0, 2) };
+            layout.Add(textBox);
+            layout.Add(separator);
+            layout.Add(menuButtonLayout1);
+            layout.Add(menuButtonLayout2);
+
+            contextMenu.Content = layout;
+            contextMenu.Owner = gridView.ParentWindow;
+            contextMenu.Show();
+        }
+
+        static EventHandler<TextChangingEventArgs> ModifySelectedNickname(GridView gridView)
+        {
+            return (s, e) =>
+            {
+                if (!gridView.SelectedRows.Any()) { return; }
+
+                if (gridView.DataStore is FilterCollection<ComponentData> collection)
+                {
+                    foreach (var index in gridView.SelectedRows)
+                    {
+                        collection[index].NickName = e.NewText;
+                    }
+
+                    collection.Refresh();
+                }
+            };
+        }
+
+        static void ModifySelectedComponentData(GridView gridView, int columnToModify, object value)
+        {
+            if (!gridView.SelectedRows.Any()) { return; }
+
+            if (gridView.DataStore is FilterCollection<ComponentData> collection)
+            {
+                if (columnToModify == ColumnHeaders.DrawIcon.Enum)
+                {
+                    foreach (var row in gridView.SelectedRows)
+                    {
+                        collection[row].DrawIcon = value.ToString();
+                    }
+
+                    collection.Refresh();
+
+                    return;
+                }
+                else if (columnToModify == ColumnHeaders.WireDisplay.Enum)
+                {
+                    foreach (var index in gridView.SelectedRows)
+                    {
+                        collection[index].WireDisplay = value.ToString();
+                    }
+
+                    collection.Refresh();
+
+                    return;
+                }
+            }
+        }
+
+        static void ClearRows(GridView gridView)
+        {
+            if (gridView.DataStore is FilterCollection<ComponentData> collection)
+            {
+                collection.Clear();
+                collection.Refresh();
+            }
+        }
+
+        static void RemoveSelectedRows(GridView gridView)
+        {
+            if (!gridView.SelectedRows.Any()) { return; }
+
+            var selectedRows = gridView.SelectedRows.OrderByDescending(r => r);
+
+            if (gridView.DataStore is FilterCollection<ComponentData> collection)
+            {
+                foreach (var index in selectedRows)
+                {
+                    collection.RemoveAt(index);
+                }
+
+                collection.Refresh();
+            }
+        }
+        #endregion
+
         #region Connect Button
         IEnumerable<Control> WireButtons()
         {
@@ -985,49 +1281,6 @@ namespace WireTools
             _ghDocument?.NewSolution(expireAllObjects);
         }
         #endregion
-
-        #region Create Context Menu
-        // undone: context menu
-        ContextMenu CreateContextMenu()
-        {
-            var drawIconItem = new ButtonMenuItem { Text = "Draw Icon" };
-            drawIconItem.Click += OnDrawIconMenuItemClicked;
-
-            var wireDisplayItem = new ButtonMenuItem { Text = "Wire Display" };
-
-            var contextMenu = new ContextMenu();
-            contextMenu.Items.AddRange(new MenuItem[]{
-                drawIconItem,
-                new SeparatorMenuItem(),
-                wireDisplayItem
-            });
-
-            return contextMenu;
-        }
-
-        void OnDrawIconMenuItemClicked(object sender, EventArgs e)
-        {
-            // Undone: OnDrawIconMenuItemClicked
-            throw new NotImplementedException();
-
-            //if (sender is not ButtonMenuItem menuItem)
-            //{
-            //    return;
-            //}
-            //foreach (var row in outputGridView.SelectedItems.Cast<ComponentData>())
-            //{
-            //    var _ = row.DrawIcon;
-            //}
-        }
-
-        void OnConnectButtonClicked(object sender, EventArgs e)
-        {
-            throw new NotImplementedException();
-        }
-        #endregion
-
-        // UNDONE: Button Events
-        void OnUpdateButtonClicked(object sender, EventArgs e) => RefreshComponentData();
 
         #region Overrides
         protected override void OnGotFocus(EventArgs e)
