@@ -481,6 +481,7 @@ namespace WireTools
             gridView.ColumnHeaderClick += OnLeftGridViewColumnHeaderClicked;
             gridView.KeyDown += OnKeyDownLeftGridView;
             gridView.MouseDown += OnMouseDownGridView;
+            gridView.MouseUp += OnMouseUpGridView;
 
             gridView.Columns.Add(new GridColumn
             {
@@ -613,6 +614,7 @@ namespace WireTools
             gridView.ColumnHeaderClick += OnRightGridViewColumnHeaderClicked;
             gridView.KeyDown += OnKeyDownRightGridView;
             gridView.MouseDown += OnMouseDownGridView;
+            gridView.MouseUp += OnMouseUpGridView;
 
             gridView.Columns.Add(new GridColumn
             {
@@ -753,6 +755,33 @@ namespace WireTools
         #endregion
 
         #region Common Methods for Left and Right GridViews
+
+        void OnMouseUpGridView(object sender, MouseEventArgs e)
+        {
+            // This method allows editing an editable cell to start immediately on clicking. 
+
+            if (sender is GridView gridView)
+            {
+                switch (e.Buttons, e.Modifiers)
+                {
+                    case (MouseButtons.Primary, Keys.None):
+                    {
+                        var gridCell = gridView.GetCellAt(e.Location);
+
+                        if (gridCell == null || gridCell.RowIndex < 0 || gridCell.ColumnIndex < 0) { return; }
+
+                        if (gridCell.Column.Editable && !gridView.IsEditing)
+                        {
+                            gridView.CancelEdit();
+                            gridView.BeginEdit(gridCell.RowIndex, gridCell.ColumnIndex);
+                            e.Handled = true;
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+
         void OnMouseDownGridView(object sender, MouseEventArgs e)
         {
             if (sender is GridView gridView)
