@@ -19,6 +19,7 @@ namespace WireTools
         readonly GridView _candidateGridView;
         readonly GridView _leftGridView;
         readonly GridView _rightGridView;
+        enum ParamTableNames{ Left, Right };
         readonly SearchBox _searchBox;
         GH_Document _ghDocument;
         readonly GH_NamedView _ghNamedView = new();
@@ -331,12 +332,12 @@ namespace WireTools
                 break;
 
                 case Keys.Left:
-                AddOutputParamData();
+                AddParamData(_outputRows, ParamTableNames.Left);
                 e.Handled = true;
                 break;
 
                 case Keys.Right:
-                AddInputParamData();
+                AddParamData(_inputRows, ParamTableNames.Right);
                 e.Handled = true;
                 break;
             }
@@ -397,71 +398,47 @@ namespace WireTools
         #region Add Buttons for Output and Input
         IEnumerable<Control> CreateAddButtons()
         {
-            var addLeftButton = new Button { Text = "Add" };
-            addLeftButton.Click += OnAddLeftButtonClicked;
-            var addRightButton = new Button { Text = "Add" };
-            addRightButton.Click += OnAddRightButtonClicked;
+            var addLeftButton = new Button { Text = "Add to Left" };
+            addLeftButton.Click += (s, e) => AddParamData(_outputRows, ParamTableNames.Left);
+
+            var addRightButton = new Button { Text = "Add to Right" };
+            addRightButton.Click += (s, e) => AddParamData(_inputRows, ParamTableNames.Right);
 
             return new Control[] { null, addLeftButton, null, addRightButton, null };
         }
 
-        void OnAddLeftButtonClicked(object sender, EventArgs e)
+        void AddParamData(FilterCollection<ComponentData> collection, ParamTableNames name)
         {
-            AddOutputParamData();
-        }
-
-        void OnAddRightButtonClicked(object sender, EventArgs e)
-        {
-            AddInputParamData();
-        }
-
-        void AddOutputParamData()
-        {
-            var selectedItems = (!_candidateGridView.SelectedItems.Any() && _ghDocument != null)
+            var selectedItems = (_ghDocument != null && _ghDocument.SelectedObjects().Any())
                 ? _ghDocument.SelectedObjects().Select(obj => new ComponentData(obj))
                 : _candidateGridView.SelectedItems.OfType<ComponentData>();
 
-            foreach (var item in selectedItems)
-            {
-                var guids = _outputRows.Select(r => r.InstanceGuid);
+            if (!selectedItems.Any()) { return; };
 
-                if (item.GhObject is IGH_Component component)
-                {
-                    component.Params.Output
-                        .Where(param => !guids.Contains(param.InstanceGuid)).ToList()
-                        .ForEach(param => { _outputRows.Add(new ComponentData(param)); });
-                }
-                else if (item.GhObject is IGH_Param param)
-                {
-                    if (!guids.Contains(param.InstanceGuid))
-                    {
-                        _outputRows.Add(new ComponentData(param));
-                    }
-                }
-            }
-        }
-
-        void AddInputParamData()
-        {
-            var selectedItems = (!_candidateGridView.SelectedItems.Any() && _ghDocument != null)
-                ? _ghDocument.SelectedObjects().Select(obj => new ComponentData(obj))
-                : _candidateGridView.SelectedItems.OfType<ComponentData>();
-
-            var guids = _inputRows.Select(r => r.InstanceGuid);
+            var guids = collection.Select(r => r.InstanceGuid);
 
             foreach (var item in selectedItems)
             {
                 if (item.IsComponent)
                 {
-                    item.Params.Input
-                        .Where(param => !guids.Contains(param.InstanceGuid)).ToList()
-                        .ForEach(param => { _inputRows.Add(new ComponentData(param)); });
+                    if (name == ParamTableNames.Left)
+                    {
+                        item.Params.Output
+                            .Where(param => !guids.Contains(param.InstanceGuid)).ToList()
+                            .ForEach(param => { _outputRows.Add(new ComponentData(param)); });
+                    }
+                    else if (name == ParamTableNames.Right)
+                    {
+                        item.Params.Input
+                            .Where(param => !guids.Contains(param.InstanceGuid)).ToList()
+                            .ForEach(param => { _inputRows.Add(new ComponentData(param)); });
+                    }
                 }
                 else if (item.IsParam)
                 {
                     if (!guids.Contains(item.InstanceGuid))
                     {
-                        _inputRows.Add(item);
+                        collection.Add(item);
                     }
                 }
             }
