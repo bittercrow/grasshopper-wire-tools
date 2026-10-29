@@ -1248,7 +1248,9 @@ namespace WireTools
             var unwireButton = new Button { Text = "Unwire" };
             unwireButton.Click += OnUnwireButtonClicked;
 
-            return new Control[] { null, wireButton, null, unwireButton, null };
+            var zoomButton = CreateZoomToggleButton();
+
+            return new Control[] { null, wireButton, null, unwireButton, null, zoomButton, null };
         }
 
         void OnWireButtonClicked(object sender, EventArgs e)
@@ -1313,12 +1315,59 @@ namespace WireTools
         {
             _ghDocument?.NewSolution(expireAllObjects);
         }
+        
+        ToggleButton CreateZoomToggleButton()
+        {
+            ToggleButton button = new()
+            {
+                Text = "□ Zoom Selected ",
+                Checked = false
+            };
+
+            button.CheckedChanged += (s, e) =>
+            {
+                if (button.Checked)
+                {
+                    ChangeZoomedView();
+                    button.Text = "▣ Zoom Selected";
+                    _leftGridView.SelectionChanged += ChangeZoomedViewSelectionChanged();
+                    _rightGridView.SelectionChanged += ChangeZoomedViewSelectionChanged();
+                }
+                else
+                {
+                    CurrentView();
+                    button.Text = "□ Zoom Selected";
+                    _leftGridView.SelectionChanged -= ChangeZoomedViewSelectionChanged();
+                    _rightGridView.SelectionChanged -= ChangeZoomedViewSelectionChanged();
+                }
+            };
+
+            return button;
+        }
+        
+        void ChangeZoomedView()
+        {
+            var allBounds = _leftGridView.SelectedItems
+                .Concat(_rightGridView.SelectedItems)
+                .OfType<ComponentData>()
+                .Select(data => data.Bounds);
+
+            CandidateView(allBounds);
+        }
+
+        EventHandler<EventArgs> ChangeZoomedViewSelectionChanged()
+        {
+            return (s, e) => ChangeZoomedView();
+        }
         #endregion
 
         #region Overrides
         protected override void OnGotFocus(EventArgs e)
         {
             base.OnGotFocus(e);
+
+            SetCurrentView();
+
             if (string.IsNullOrEmpty(_searchBox.Text)) RefreshComponentData();
         }
         #endregion
