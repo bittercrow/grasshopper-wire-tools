@@ -354,6 +354,8 @@ namespace WireTools
 
         void CandidateView(IEnumerable<RectangleF> rectangleFs)
         {
+            if (!rectangleFs.Any()) { return; }
+
             var allBounds = rectangleFs
                     .Aggregate(RectangleF.Union);
 
