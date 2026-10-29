@@ -238,6 +238,7 @@ namespace WireTools
                 ShowHeader = true,
                 AllowMultipleSelection = true,
                 DataStore = _candidateRows,
+                ToolTip = CandidateGridViewToolTip(),
                 Visible = false
             };
 
@@ -281,6 +282,12 @@ namespace WireTools
             return gridView;
         }
 
+        static string CandidateGridViewToolTip()
+        {
+            return "Add to Left / Right ( \u2190 / \u2192 )\n" +
+                "Unselect All ( Esc )";
+        }
+       
         void OnCandidateGridViewColumnHeaderClicked(object sender, GridColumnEventArgs e) => SortByColumn(e.Column);
 
         void SortByColumn(GridColumn column)
