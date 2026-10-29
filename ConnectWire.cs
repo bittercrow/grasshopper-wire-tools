@@ -94,7 +94,7 @@ namespace WireTools
             if (string.IsNullOrEmpty(e.OldText) && !string.IsNullOrEmpty(e.NewText))
             {
                 //HACK: RefreshComponentData();
-                SetCurrentView();
+                CreateCurrentView();
             }
         }
 
@@ -165,7 +165,7 @@ namespace WireTools
             return true;
         }
 
-        void SetCurrentView()
+        void CreateCurrentView()
         {
             var canvas = Instances.ActiveCanvas;
             if (canvas != null)
@@ -307,14 +307,14 @@ namespace WireTools
             {
                 if (!gridView.SelectedItems.Any())
                 {
-                    CurrentView();
+                    SetCurrentView();
                     return;
                 }
 
                 var allBounds = gridView.SelectedItems.OfType<ComponentData>()
                     .Select(data => data.Bounds);
 
-                CandidateView(allBounds);
+                ZoomSelected(allBounds);
             }
         }
 
@@ -343,7 +343,7 @@ namespace WireTools
 
         }
 
-        void CurrentView()
+        void SetCurrentView()
         {
             var canvas = Instances.ActiveCanvas;
             if (canvas != null)
@@ -352,7 +352,7 @@ namespace WireTools
             }
         }
 
-        void CandidateView(IEnumerable<RectangleF> rectangleFs)
+        void ZoomSelected(IEnumerable<RectangleF> rectangleFs)
         {
             if (!rectangleFs.Any()) { return; }
 
@@ -1335,7 +1335,7 @@ namespace WireTools
                 }
                 else
                 {
-                    CurrentView();
+                    SetCurrentView();
                     button.Text = "□ Zoom Selected";
                     _leftGridView.SelectionChanged -= ChangeZoomedViewSelectionChanged();
                     _rightGridView.SelectionChanged -= ChangeZoomedViewSelectionChanged();
@@ -1352,7 +1352,7 @@ namespace WireTools
                 .OfType<ComponentData>()
                 .Select(data => data.Bounds);
 
-            CandidateView(allBounds);
+            ZoomSelected(allBounds);
         }
 
         EventHandler<EventArgs> ChangeZoomedViewSelectionChanged()
@@ -1366,7 +1366,7 @@ namespace WireTools
         {
             base.OnGotFocus(e);
 
-            SetCurrentView();
+            CreateCurrentView();
 
             if (string.IsNullOrEmpty(_searchBox.Text)) RefreshComponentData();
         }
