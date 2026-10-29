@@ -501,6 +501,17 @@ namespace WireTools
                 DataCell = new TextBoxCell { Binding = Binding.Property<ComponentData, string>(r => r.Groups) }
             });
 
+            gridView.Columns.Add(new GridColumn
+            {
+                HeaderText = ColumnHeaders.DrawIcon.Text,
+                Editable = true,
+                DataCell = new ComboBoxCell
+                {
+                    DataStore = ComponentData.DrawIconOptions,
+                    Binding = Binding.Property<ComponentData, object>(r => r.DrawIcon)
+                }
+            });
+
             return gridView;
         }
 
