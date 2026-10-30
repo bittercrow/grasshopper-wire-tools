@@ -31,7 +31,6 @@ namespace WireTools
         /// </summary>
         internal ConnectWireForm()
         {
-            //HACK: TryUpdateGhDocument();
             var editor = Instances.EtoDocumentEditor;
 
             // Layout
@@ -94,7 +93,6 @@ namespace WireTools
         {
             if (string.IsNullOrEmpty(e.OldText) && !string.IsNullOrEmpty(e.NewText))
             {
-                //HACK: RefreshComponentData();
                 CreateCurrentView();
             }
         }
@@ -464,7 +462,6 @@ namespace WireTools
                 ToolTip = LeftGridViewToolTip()
             };
 
-            gridView.ColumnHeaderClick += OnLeftGridViewColumnHeaderClicked;
             gridView.KeyDown += OnKeyDownLeftGridView;
             gridView.MouseDown += OnMouseDownGridView;
             gridView.MouseUp += OnMouseUpGridView;
@@ -521,11 +518,6 @@ namespace WireTools
                 "Add/Remove Wired Params (\u2192 / \u2190)\n" +
                 "Delete Rows ( Del )\n" +
                 "Unselect All ( Esc )";
-        }
-
-        void OnLeftGridViewColumnHeaderClicked(object sender, GridColumnEventArgs e)
-        {
-            throw new NotImplementedException();
         }
 
         void OnKeyDownLeftGridView(object sender, KeyEventArgs e)
@@ -608,7 +600,6 @@ namespace WireTools
                 ToolTip = RightGridViewToolTip()
             };
 
-            gridView.ColumnHeaderClick += OnRightGridViewColumnHeaderClicked;
             gridView.KeyDown += OnKeyDownRightGridView;
             gridView.MouseDown += OnMouseDownGridView;
             gridView.MouseUp += OnMouseUpGridView;
@@ -676,11 +667,6 @@ namespace WireTools
                 "Add/Remove Wired Params (\u2190 / \u2192)\n" +
                 "Delete Rows ( Del )\n" +
                 "Unselect All ( Esc )";
-        }
-
-        void OnRightGridViewColumnHeaderClicked(object sender, GridColumnEventArgs e)
-        {
-            throw new NotImplementedException();
         }
 
         void OnKeyDownRightGridView(object sender, KeyEventArgs e)
