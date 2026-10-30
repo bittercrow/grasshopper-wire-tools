@@ -34,33 +34,37 @@ namespace WireTools
             //HACK: TryUpdateGhDocument();
             var editor = Instances.EtoDocumentEditor;
 
-            // Layout
+            // Container
             var layout = new DynamicLayout
             {
                 Padding = new Padding(5),
-                Spacing = new Size(5, 10)
+                Spacing = new Size(5, 10),
             };
 
-            // Row 1: SearchBox and Candidate List
-            layout.BeginCentered();
+            // Controls
             _searchBox = CreateSearchBox();
-            layout.Add(_searchBox);
             _candidateGridView = CreateCandidateGridView();
-            layout.Add(_candidateGridView);
-            layout.EndCentered();
+            _leftGridView = CreateLeftGridView();
+            _rightGridView = CreateRightGridView();
+            var addButtons = CreateAddButtons();
 
             // Search FilterCollection
             _candidateRows.Filter = SearchTextFilter;
 
-            // Row 2: Update Button
-            layout.AddSeparateRow(null, null, false, false, CreateAddButtons());
+            // Row 1: SearchBox 
+            layout.AddCentered(_searchBox);
 
-            // Row 3: Input Param List and Output Param List
+            // Row 2: Candidate List
+            layout.AddCentered(_candidateGridView, xscale: true);
+
+            // Row 3: Add Buttons
+            layout.AddSeparateRow(null, null, false, false, addButtons);
+
+            // Row 4: Output Param List and Input Param List
             layout.BeginVertical(yscale: true);
             layout.BeginHorizontal();
-            _leftGridView = CreateLeftGridView();
             layout.Add(_leftGridView, xscale: true, yscale: true);
-            _rightGridView = CreateRightGridView();
+            layout.Add(new Panel() { Width = 5 }, xscale: false, yscale: true); // Spacer
             layout.Add(_rightGridView, xscale: true, yscale: true);
             layout.EndHorizontal();
             layout.EndVertical();
