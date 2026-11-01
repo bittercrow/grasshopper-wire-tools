@@ -19,7 +19,7 @@ namespace WireTools
         readonly GridView _candidateGridView;
         readonly GridView _leftGridView;
         readonly GridView _rightGridView;
-        enum ParamTableNames{ Left, Right };
+        enum ParamTableNames { Left, Right };
         readonly SearchBox _searchBox;
         GH_Document _ghDocument;
         readonly GH_NamedView _ghNamedView = new();
@@ -117,15 +117,9 @@ namespace WireTools
 
         bool TryUpdateGhDocument()
         {
-            var doc = Instances.ActiveCanvas?.Document;
-            if (doc == null)
-            {
-                return false;
+            _ghDocument = Instances.ActiveCanvas?.Document;
+            return _ghDocument is not null;
             }
-
-            _ghDocument = doc;
-            return true;
-        }
 
         bool TryBuildRows()
         {
@@ -172,8 +166,7 @@ namespace WireTools
 
         void CreateCurrentView()
         {
-            var canvas = Instances.ActiveCanvas;
-            if (canvas != null)
+            if (Instances.ActiveCanvas is GH_Canvas canvas)
             {
                 _ghNamedView.Zoom = _zoomFactor;
                 _ghNamedView.LoadFromViewport(canvas.Viewport, GH_NamedViewType.center);
@@ -357,8 +350,7 @@ namespace WireTools
 
         void SetCurrentView()
         {
-            var canvas = Instances.ActiveCanvas;
-            if (canvas != null)
+            if (Instances.ActiveCanvas is GH_Canvas canvas)
             {
                 _ghNamedView.SetToViewport(canvas, _namedViewLength);
             }
@@ -382,8 +374,7 @@ namespace WireTools
 
         GH_NamedView CreateNamedView(RectangleF bound)
         {
-            var canvas = Instances.ActiveCanvas;
-            if (canvas != null)
+            if (Instances.ActiveCanvas is GH_Canvas canvas)
             {
                 var view = new GH_NamedView
                 {
@@ -1376,20 +1367,20 @@ namespace WireTools
     {
         internal static void ShowForm()
         {
-            var doc = Instances.ActiveCanvas?.Document;
-            if (doc == null)
+            if (Instances.ActiveCanvas?.Document is not null)
+            {
+                var form = new ConnectWireForm();
+                form.Show();
+            }
+            else
             {
                 MessageBox.Show(
                     "No active document found. Please open or create a new document to proceed.",
                     "Wire Tools",
                     MessageBoxButtons.OK,
-                    MessageBoxType.Warning);
-
-                return;
+                    MessageBoxType.Warning
+                    );
             }
-
-            var form = new ConnectWireForm();
-            form.Show();
         }
     }
 }
