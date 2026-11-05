@@ -361,13 +361,12 @@ namespace WireTools
         {
             if (!rectangleFs.Any()) { return; }
 
-            var allBounds = rectangleFs
+            var aggregatedBounds = rectangleFs
                     .Aggregate(RectangleF.Union);
 
-            var canvas = Instances.ActiveCanvas;
-            if (canvas != null)
-            {
-                var view = CreateNamedView(allBounds);
+            var view = CreateNamedView(aggregatedBounds);
+
+            if (Instances.ActiveCanvas is GH_Canvas canvas)
                 view.SetToViewport(canvas, _namedViewLength);
             }
 
@@ -416,7 +415,7 @@ namespace WireTools
                 ? _ghDocument.SelectedObjects().Select(obj => new ComponentData(obj))
                 : _candidateGridView.SelectedItems.OfType<ComponentData>();
 
-            if (!selectedItems.Any()) { return; };
+            if (!selectedItems.Any()) { return; }
 
             var guids = collection.Select(r => r.InstanceGuid);
 
