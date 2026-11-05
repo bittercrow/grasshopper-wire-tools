@@ -74,6 +74,7 @@ namespace WireTools
 
             // Form
             Title = "Connect Wire";
+            ShowInTaskbar = false;
             Padding = new Padding(5);
             Owner = editor ?? throw new InvalidOperationException("Grasshopper not found.");
             Content = layout;
