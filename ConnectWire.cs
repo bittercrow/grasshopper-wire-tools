@@ -13,6 +13,7 @@ namespace WireTools
 {
     class ConnectWireForm : Form
     {
+        readonly DrawArea _drawArea;
         readonly FilterCollection<ComponentData> _candidateRows = new();
         readonly FilterCollection<ComponentData> _inputRows = new();
         readonly FilterCollection<ComponentData> _outputRows = new();
@@ -33,7 +34,7 @@ namespace WireTools
         {
             //HACK: TryUpdateGhDocument();
             var editor = Instances.EtoDocumentEditor;
-
+            
             // Container
             var layout = new DynamicLayout
             {
@@ -80,6 +81,14 @@ namespace WireTools
             Content = layout;
             Icon = WireTools.Properties.Resources.AppIcon.ToEto();
             this.UseRhinoStyle();
+            this.Show();
+
+            // Set external events
+            Instances.DocumentEditor.VisibleChanged += OnVisibleChanged;
+
+            // DrawArea
+            _drawArea = new DrawArea() { Owner = this };
+            _drawArea.Show();
         }
 
         #region SearchBox
@@ -120,7 +129,7 @@ namespace WireTools
         {
             _ghDocument = Instances.ActiveCanvas?.Document;
             return _ghDocument is not null;
-            }
+        }
 
         bool TryBuildRows()
         {
@@ -285,7 +294,7 @@ namespace WireTools
             return "Add to Left / Right ( \u2190 / \u2192 )\n" +
                 "Unselect All ( Esc )";
         }
-       
+
         void OnCandidateGridViewColumnHeaderClicked(object sender, GridColumnEventArgs e) => SortByColumn(e.Column);
 
         void SortByColumn(GridColumn column)
@@ -311,16 +320,17 @@ namespace WireTools
         {
             if (sender is GridView gridView)
             {
+                // Change DrawArea Items
+                AddDrawAreaItems(new GridView[] { _candidateGridView });
+                
+                // Change Zoom Objects
                 if (!gridView.SelectedItems.Any())
                 {
                     SetCurrentView();
                     return;
                 }
 
-                var allBounds = gridView.SelectedItems.OfType<ComponentData>()
-                    .Select(data => data.Bounds);
-
-                ZoomSelected(allBounds);
+                ZoomSelected(gridView);
             }
         }
 
@@ -349,12 +359,16 @@ namespace WireTools
 
         }
 
-        void SetCurrentView()
+        void ZoomSelected(GridView gridView)
         {
+            var aggregatedBounds = gridView.SelectedItems.OfType<ComponentData>()
+                .Select(data => data.Bounds)
+                .Aggregate(RectangleF.Union);
+
+            var view = CreateNamedView(aggregatedBounds);
+
             if (Instances.ActiveCanvas is GH_Canvas canvas)
-            {
-                _ghNamedView.SetToViewport(canvas, _namedViewLength);
-            }
+                view.SetToViewport(canvas, _namedViewLength);
         }
 
         void ZoomSelected(IEnumerable<RectangleF> rectangleFs)
@@ -368,20 +382,35 @@ namespace WireTools
 
             if (Instances.ActiveCanvas is GH_Canvas canvas)
                 view.SetToViewport(canvas, _namedViewLength);
+        }
+
+        void SetCurrentView()
+        {
+            if (Instances.ActiveCanvas is GH_Canvas canvas)
+                _ghNamedView.SetToViewport(canvas, _namedViewLength);
+        }
+
+        void AddDrawAreaItems(GridView[] gridViews)
+        {
+            var componentData = gridViews.SelectMany(gridView => gridView.SelectedItems.OfType<ComponentData>());
+            if (!componentData.Any())
+            {
+                _drawArea.Items = Enumerable.Empty<ComponentData>();
+                return;
             }
 
+            _drawArea.Items = componentData;
+            _drawArea.IsButtonChecked = true;
         }
 
         GH_NamedView CreateNamedView(RectangleF bound)
         {
             if (Instances.ActiveCanvas is GH_Canvas canvas)
             {
+                bound.Inflate(bound.Size * 0.05f);
                 var view = new GH_NamedView
                 {
-                    Point = new PointF(
-                            bound.X + bound.Width * 0.5f,
-                            bound.Y + bound.Height * 0.5f
-                        ).ToSD(),
+                    Point = bound.Center.ToSD(),
                     Type = GH_NamedViewType.center,
                     Zoom = new[] {
                         _ghNamedView.Zoom,
@@ -1305,7 +1334,7 @@ namespace WireTools
         {
             _ghDocument?.NewSolution(expireAllObjects);
         }
-        
+
         ToggleButton CreateZoomToggleButton()
         {
             ToggleButton button = new()
@@ -1318,6 +1347,8 @@ namespace WireTools
             {
                 if (button.Checked)
                 {
+                    CreateCurrentView();
+                    AddDrawAreaItems(new GridView[] { _leftGridView, _rightGridView });
                     ChangeZoomedView();
                     button.Text = "▣ Zoom Selected";
                     _leftGridView.SelectionChanged += ChangeZoomedViewSelectionChanged();
@@ -1325,6 +1356,7 @@ namespace WireTools
                 }
                 else
                 {
+                    _drawArea.IsButtonChecked = false;
                     SetCurrentView();
                     button.Text = "□ Zoom Selected";
                     _leftGridView.SelectionChanged -= ChangeZoomedViewSelectionChanged();
@@ -1334,20 +1366,30 @@ namespace WireTools
 
             return button;
         }
-        
+
+        EventHandler<EventArgs> ChangeZoomedViewSelectionChanged()
+        {
+            return (s, e) =>
+            {
+                AddDrawAreaItems(new GridView[] { _leftGridView, _rightGridView });
+                ChangeZoomedView();
+            };
+        }
+
         void ChangeZoomedView()
         {
-            var allBounds = _leftGridView.SelectedItems
+            if (!_leftGridView.SelectedItems.Any() && !_rightGridView.SelectedItems.Any())
+            {
+                SetCurrentView();
+                return;
+            }
+
+            var bounds = _leftGridView.SelectedItems
                 .Concat(_rightGridView.SelectedItems)
                 .OfType<ComponentData>()
                 .Select(data => data.Bounds);
 
-            ZoomSelected(allBounds);
-        }
-
-        EventHandler<EventArgs> ChangeZoomedViewSelectionChanged()
-        {
-            return (s, e) => ChangeZoomedView();
+            ZoomSelected(bounds);
         }
         #endregion
 
@@ -1356,9 +1398,19 @@ namespace WireTools
         {
             base.OnGotFocus(e);
 
-            CreateCurrentView();
-
             if (string.IsNullOrEmpty(_searchBox.Text)) RefreshComponentData();
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            _drawArea.Close();
+            Instances.DocumentEditor.VisibleChanged -= OnVisibleChanged;
+            base.OnClosed(e);
+        }
+
+        void OnVisibleChanged(object sender, EventArgs e)
+        {
+            this.Visible = Instances.DocumentEditor.Visible;
         }
         #endregion
     }
@@ -1369,8 +1421,7 @@ namespace WireTools
         {
             if (Instances.ActiveCanvas?.Document is not null)
             {
-                var form = new ConnectWireForm();
-                form.Show();
+                _ = new ConnectWireForm();
             }
             else
             {
