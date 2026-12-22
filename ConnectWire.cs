@@ -131,10 +131,7 @@ namespace WireTools
 
         bool TryBuildRows()
         {
-            if (_ghDocument == null)
-            {
-                return false;
-            }
+            if (_ghDocument == null) return false;
 
             var objects = _ghDocument.Objects;
             var filtered = objects.Where(obj => obj is IGH_Component or IGH_Param);
@@ -222,10 +219,7 @@ namespace WireTools
         {
             var text = _searchBox.Text;
 
-            if (string.IsNullOrEmpty(text))
-            {
-                return false;
-            }
+            if (string.IsNullOrEmpty(text)) return false;
 
             return
                 data.Name.Contains(text, StringComparison.OrdinalIgnoreCase) ||
@@ -320,15 +314,18 @@ namespace WireTools
             {
                 // Change DrawArea Items
                 AddDrawAreaItems(new GridView[] { _candidateGridView });
-                
+
                 // Change Zoom Objects
-                if (!gridView.SelectedItems.Any())
+                var selectedItems = gridView.SelectedItems?
+                    .OfType<ComponentData>().ToList();
+
+                if (selectedItems.Count == 0)
                 {
                     SetCurrentView();
                     return;
                 }
 
-                ZoomSelected(gridView);
+                ZoomSelected(selectedItems);
             }
         }
 
@@ -357,28 +354,15 @@ namespace WireTools
 
         }
 
-        void ZoomSelected(GridView gridView)
+        void ZoomSelected(IEnumerable<ComponentData> items)
         {
-            var aggregatedBounds = gridView.SelectedItems.OfType<ComponentData>()
+            var aggregatedBounds = items
                 .Select(data => data.Bounds)
                 .Aggregate(RectangleF.Union);
 
             var view = CreateNamedView(aggregatedBounds);
 
-            if (Instances.ActiveCanvas is GH_Canvas canvas)
-                view.SetToViewport(canvas, _namedViewLength);
-        }
-
-        void ZoomSelected(IEnumerable<RectangleF> rectangleFs)
-        {
-            if (!rectangleFs.Any()) { return; }
-
-            var aggregatedBounds = rectangleFs
-                    .Aggregate(RectangleF.Union);
-
-            var view = CreateNamedView(aggregatedBounds);
-
-            if (Instances.ActiveCanvas is GH_Canvas canvas)
+            if (view != null && Instances.ActiveCanvas is GH_Canvas canvas)
                 view.SetToViewport(canvas, _namedViewLength);
         }
 
@@ -390,8 +374,8 @@ namespace WireTools
 
         void AddDrawAreaItems(GridView[] gridViews)
         {
-            var componentData = gridViews.SelectMany(gridView => gridView.SelectedItems.OfType<ComponentData>());
-            if (!componentData.Any())
+            var componentData = gridViews.SelectMany(gridView => gridView.SelectedItems.OfType<ComponentData>()).ToList();
+            if (componentData.Count == 0)
             {
                 _drawArea.Items = Enumerable.Empty<ComponentData>();
                 return;
@@ -438,11 +422,13 @@ namespace WireTools
 
         void AddParamData(FilterCollection<ComponentData> collection, ParamTableNames name)
         {
-            var selectedItems = (_ghDocument != null && _ghDocument.SelectedObjects().Any())
-                ? _ghDocument.SelectedObjects().Select(obj => new ComponentData(obj))
-                : _candidateGridView.SelectedItems.OfType<ComponentData>();
+            var selectedObjects = _ghDocument?.SelectedObjects().ToList();
 
-            if (!selectedItems.Any()) { return; }
+            var selectedItems = selectedObjects.Count != 0
+                ? selectedObjects.Select(obj => new ComponentData(obj)).ToList()
+                : _candidateGridView.SelectedItems.OfType<ComponentData>().ToList();
+
+            if (selectedItems.Count == 0) return;
 
             var guids = collection.Select(r => r.InstanceGuid);
 
@@ -775,7 +761,7 @@ namespace WireTools
                     {
                         var gridCell = gridView.GetCellAt(e.Location);
 
-                        if (gridCell == null || gridCell.RowIndex < 0 || gridCell.ColumnIndex < 0) { return; }
+                        if (gridCell == null || gridCell.RowIndex < 0 || gridCell.ColumnIndex < 0) return;
 
                         if (gridCell.Column.Editable && !gridView.IsEditing)
                         {
@@ -815,7 +801,7 @@ namespace WireTools
         {
             var gridCell = gridView.GetCellAt(location);
 
-            if (gridCell == null || gridCell.RowIndex < 0 || gridCell.ColumnIndex < 0) { return false; }
+            if (gridCell == null || gridCell.RowIndex < 0 || gridCell.ColumnIndex < 0) return false;
 
             if (gridCell.ColumnIndex <= ColumnHeaders.Name.Enum)
             {
@@ -840,9 +826,9 @@ namespace WireTools
 
         static void MoveRowsUp(GridView gridView, FilterCollection<ComponentData> collection)
         {
-            var selectedRows = gridView.SelectedRows.OrderBy(r => r);
+            var selectedRows = gridView.SelectedRows.OrderBy(r => r).ToList();
 
-            if (!selectedRows.Any() || selectedRows.First() == 0) { return; }
+            if (selectedRows.Count == 0 || selectedRows.First() == 0) return;
 
             foreach (int index in selectedRows)
             {
@@ -857,9 +843,9 @@ namespace WireTools
 
         static void MoveRowsDown(GridView gridView, FilterCollection<ComponentData> collection)
         {
-            var selectedRows = gridView.SelectedRows.OrderByDescending(r => r);
+            var selectedRows = gridView.SelectedRows.OrderByDescending(r => r).ToList();
 
-            if (!selectedRows.Any() || selectedRows.First() == collection.Count - 1) { return; }
+            if (selectedRows.Count == 0 || selectedRows.First() == collection.Count - 1) return;
 
             foreach (int index in selectedRows)
             {
@@ -961,7 +947,7 @@ namespace WireTools
         {
             var gridCell = gridView.GetCellAt(location);
 
-            if (gridCell == null || gridCell.RowIndex < 0 || gridCell.ColumnIndex < 0) { return null; }
+            if (gridCell == null || gridCell.RowIndex < 0 || gridCell.ColumnIndex < 0) return null;
 
             if (gridCell.ColumnIndex == ColumnHeaders.NickName.Enum)
             {
@@ -1040,7 +1026,7 @@ namespace WireTools
 
             var gridCell = gridView.GetCellAt(location);
 
-            if (gridCell == null || gridCell.RowIndex < 0 || gridCell.ColumnIndex < 0) { return; }
+            if (gridCell == null || gridCell.RowIndex < 0 || gridCell.ColumnIndex < 0) return;
 
             if (gridCell.ColumnIndex == ColumnHeaders.NickName.Enum)
             {
@@ -1054,9 +1040,9 @@ namespace WireTools
 
         static void ModifySelectedNicknameDialog(GridView gridView, PointF location)
         {
-            var selectedRows = gridView.SelectedRows;
+            var selectedRows = gridView.SelectedRows.ToList();
 
-            if (!selectedRows.Any()) { return; }
+            if (selectedRows.Count == 0) return;
 
             var preservedNicknameAndIndex = gridView.SelectedItems.OfType<ComponentData>()
                 .Select(item => item.NickName)
@@ -1172,11 +1158,13 @@ namespace WireTools
         {
             return (s, e) =>
             {
-                if (!gridView.SelectedRows.Any()) { return; }
+                var selectedRows = gridView.SelectedRows.ToList();
+
+                if (selectedRows.Count == 0) return;
 
                 if (gridView.DataStore is FilterCollection<ComponentData> collection)
                 {
-                    foreach (var index in gridView.SelectedRows)
+                    foreach (var index in selectedRows)
                     {
                         collection[index].NickName = e.NewText;
                     }
@@ -1188,13 +1176,15 @@ namespace WireTools
 
         static void ModifySelectedComponentData(GridView gridView, int columnToModify, object value)
         {
-            if (!gridView.SelectedRows.Any()) { return; }
+            var selectedRows = gridView.SelectedRows.ToList();
+
+            if (selectedRows.Count == 0) return;
 
             if (gridView.DataStore is FilterCollection<ComponentData> collection)
             {
                 if (columnToModify == ColumnHeaders.DrawIcon.Enum)
                 {
-                    foreach (var row in gridView.SelectedRows)
+                    foreach (var row in selectedRows)
                     {
                         collection[row].DrawIcon = value.ToString();
                     }
@@ -1205,7 +1195,7 @@ namespace WireTools
                 }
                 else if (columnToModify == ColumnHeaders.WireDisplay.Enum)
                 {
-                    foreach (var index in gridView.SelectedRows)
+                    foreach (var index in selectedRows)
                     {
                         collection[index].WireDisplay = value.ToString();
                     }
@@ -1228,9 +1218,9 @@ namespace WireTools
 
         static void RemoveSelectedRows(GridView gridView)
         {
-            if (!gridView.SelectedRows.Any()) { return; }
+            var selectedRows = gridView.SelectedRows.OrderByDescending(r => r).ToList();
 
-            var selectedRows = gridView.SelectedRows.OrderByDescending(r => r);
+            if (selectedRows.Count == 0) return;
 
             if (gridView.DataStore is FilterCollection<ComponentData> collection)
             {
@@ -1364,18 +1354,24 @@ namespace WireTools
 
         void ChangeZoomedView()
         {
-            if (!_leftGridView.SelectedItems.Any() && !_rightGridView.SelectedItems.Any())
+            var leftSelectedItems = _leftGridView.SelectedItems?
+                .OfType<ComponentData>().ToList();
+
+            var rightSelectedItems = _rightGridView.SelectedItems?
+                .OfType<ComponentData>().ToList();
+
+            if (leftSelectedItems.Count == 0 && rightSelectedItems.Count == 0)
             {
                 SetCurrentView();
                 return;
             }
 
-            var bounds = _leftGridView.SelectedItems
-                .Concat(_rightGridView.SelectedItems)
-                .OfType<ComponentData>()
-                .Select(data => data.Bounds);
+            var items = leftSelectedItems
+                .Concat(rightSelectedItems);
+                //.OfType<ComponentData>()
+                //.Select(data => data.Bounds);
 
-            ZoomSelected(bounds);
+            ZoomSelected(items);
         }
         #endregion
 
