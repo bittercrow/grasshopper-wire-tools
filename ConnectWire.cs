@@ -26,6 +26,11 @@ namespace WireTools
         readonly GH_NamedView _ghNamedView = new();
         readonly int _namedViewLength = 200;
         readonly float _zoomFactor = 2;
+        readonly Label _statusLabel;
+        const string Bell = "🔔";
+        string _previousStatusMessage = Bell;
+        readonly UITimer _statusMessageTimer = new();
+
 
         /// <summary>
         /// Initializes a new instance of the ConnectWireForm class.
@@ -72,6 +77,12 @@ namespace WireTools
             // Row 4: Buttons
             layout.AddSeparateRow(null, null, false, false, WireButtons());
 
+            // Row 5: Status Bar
+            _statusLabel = new Label() { Text = "🔔" };
+            _statusLabel.MouseDown += (s, e) => ShowStatusMessage(_previousStatusMessage);
+            layout.AddSeparateRow(null, _statusLabel);
+
+
             // Form
             Title = "Connect Wire";
             ShowInTaskbar = false;
@@ -90,6 +101,22 @@ namespace WireTools
             _drawArea.Show();
         }
 
+        #region Show Status Message
+        void ShowStatusMessage(string message, double second = 3.0)
+        {
+            _statusLabel.Text = _previousStatusMessage = message;
+
+            _statusMessageTimer?.Stop();
+            _statusMessageTimer.Interval = second;
+            _statusMessageTimer.Elapsed += (s, e) =>
+            {
+                _statusLabel.Text = Bell;
+                _statusMessageTimer.Stop();
+            };
+            _statusMessageTimer.Start();
+        }
+        #endregion
+
         #region SearchBox
         SearchBox CreateSearchBox()
         {
@@ -100,6 +127,11 @@ namespace WireTools
             };
             searchBox.TextChanging += OnSearchTextChanging;
             searchBox.TextChanged += OnSearchTextChanged;
+            searchBox.GotFocus += (s, e) =>
+            {
+                var button = this.FindChild<ToggleButton>();
+                button.Checked = false;
+            };
             return searchBox;
         }
 
@@ -184,7 +216,7 @@ namespace WireTools
             {
                 _ghNamedView.Zoom = _zoomFactor;
                 _ghNamedView.LoadFromViewport(canvas.Viewport, GH_NamedViewType.center);
-
+                ShowStatusMessage("Save the current view to return to it later...");
             }
         }
 
@@ -422,7 +454,7 @@ namespace WireTools
         {
             var addLeftButton = new Button { Text = "Add to Left" };
             addLeftButton.Click += (s, e) => AddParamData(_outputRows, ParamTableNames.Left);
-
+            
             var addRightButton = new Button { Text = "Add to Right" };
             addRightButton.Click += (s, e) => AddParamData(_inputRows, ParamTableNames.Right);
 
@@ -433,14 +465,22 @@ namespace WireTools
         {
             var selectedObjects = _ghDocument?.SelectedObjects().ToList();
 
-            var selectedItems = selectedObjects.Count != 0
-                ? selectedObjects.Select(obj => new ComponentData(obj)).ToList()
-                : _candidateGridView.SelectedItems.OfType<ComponentData>().ToList();
+            List<ComponentData> selectedItems;
+            if (selectedObjects.Count != 0)
+            {
+                selectedItems = selectedObjects.Select(obj => new ComponentData(obj)).ToList();
+                ShowStatusMessage("Added component from canvas...");
+            }
+            else
+            {
+                selectedItems = _candidateGridView.SelectedItems.OfType<ComponentData>().ToList();
+            }
+
 
             if (selectedItems.Count == 0) return;
 
             var guids = collection.Select(r => r.InstanceGuid);
-
+            
             foreach (var item in selectedItems)
             {
                 if (item.IsComponent)
@@ -1377,8 +1417,6 @@ namespace WireTools
 
             var items = leftSelectedItems
                 .Concat(rightSelectedItems);
-                //.OfType<ComponentData>()
-                //.Select(data => data.Bounds);
 
             ZoomSelected(items);
         }
