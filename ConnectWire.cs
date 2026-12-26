@@ -122,6 +122,15 @@ namespace WireTools
             using (_rightGridView.SelectionPreserver)
                 TryRebuildRows(_inputRows);
         }
+        void RefreshLeftRightComponentData()
+        {
+            TryUpdateGhDocument();
+            GhGroupData.Update();
+            using (_leftGridView.SelectionPreserver)
+                TryRebuildRows(_outputRows);
+            using (_rightGridView.SelectionPreserver)
+                TryRebuildRows(_inputRows);
+        }
 
         bool TryUpdateGhDocument()
         {
@@ -1381,6 +1390,7 @@ namespace WireTools
             base.OnGotFocus(e);
 
             if (string.IsNullOrEmpty(_searchBox.Text)) RefreshComponentData();
+            else RefreshLeftRightComponentData();
         }
 
         protected override void OnClosed(EventArgs e)
