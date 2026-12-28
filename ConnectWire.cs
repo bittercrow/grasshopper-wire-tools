@@ -1323,10 +1323,12 @@ namespace WireTools
             {
                 foreach (var output in outputParams)
                 {
-                    if (!input.Sources.Contains(output))
+                    if (input.Sources.Contains(output))
                     {
-                        input.AddSource(output);
+                        input.Sources.Remove(output);
                     }
+
+                    input.AddSource(output);
                 }
             }
 
