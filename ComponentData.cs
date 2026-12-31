@@ -23,7 +23,7 @@ namespace WireTools
                 {
                     RecordDataChanges.NickNameChange(GhObject);
                     GhObject.NickName = value;
-                    CanvasRedraw.Redraw();
+                    CanvasRedraw.Redraw(GhObject);
                 }
             }
         }
@@ -52,7 +52,7 @@ namespace WireTools
             {
                 RecordDataChanges.ObjectChange(GhObject);
                 GhObject.IconDisplayMode = (GH_IconDisplayMode)Array.IndexOf(DrawIconOptions, value);
-                CanvasRedraw.Redraw();
+                CanvasRedraw.Redraw(GhObject);
             }
         }
 
@@ -65,7 +65,7 @@ namespace WireTools
                 {
                     RecordDataChanges.ObjectChange(GhObject);
                     param.WireDisplay = (GH_ParamWireDisplay)Array.IndexOf(WireDisplayOptions, value);
-                    CanvasRedraw.Redraw();
+                    CanvasRedraw.Redraw(GhObject);
                 }
             }
         }
@@ -122,8 +122,18 @@ namespace WireTools
 
     static class CanvasRedraw
     {
-        internal static void Redraw()
+        internal static void Redraw(IGH_DocumentObject ghObj)
         {
+            var attr = ghObj.Attributes;
+
+            if (attr is not null && attr.IsTopLevel)
+                attr.ExpireLayout();
+            else
+                attr.GetTopLevel.ExpireLayout();
+
+            if (ghObj is GH_Relay relay)
+                relay.OnObjectChanged(GH_ObjectEventType.NickName);
+
             Instances.ActiveCanvas?.Invalidate();
         }
     }
