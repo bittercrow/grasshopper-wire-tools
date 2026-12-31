@@ -195,7 +195,7 @@ namespace WireTools
 
             var items = collection
                 .Where(item => _ghDocument?.FindParameter(item.InstanceGuid) is not null)
-                .Select(item => item.GhObject)
+                .Select(item => _ghDocument.FindObject(item.InstanceGuid, false))
                 .ToArray();
 
             collection.Clear();
