@@ -21,6 +21,7 @@ namespace WireTools
             {
                 if (GhObject.NickName != value)
                 {
+                    RecordDataChanges.NickNameChange(GhObject);
                     GhObject.NickName = value;
                     CanvasRedraw.Redraw();
                 }
@@ -49,6 +50,7 @@ namespace WireTools
             get => DrawIconOptions[(int)GhObject.IconDisplayMode];
             set
             {
+                RecordDataChanges.ObjectChange(GhObject);
                 GhObject.IconDisplayMode = (GH_IconDisplayMode)Array.IndexOf(DrawIconOptions, value);
                 CanvasRedraw.Redraw();
             }
@@ -61,6 +63,7 @@ namespace WireTools
             {
                 if (GhObject is IGH_Param param)
                 {
+                    RecordDataChanges.ObjectChange(GhObject);
                     param.WireDisplay = (GH_ParamWireDisplay)Array.IndexOf(WireDisplayOptions, value);
                     CanvasRedraw.Redraw();
                 }
@@ -99,6 +102,21 @@ namespace WireTools
         {
             CachedData.Clear();
             CachedData = GetGroupNamesByComponent();
+        }
+    }
+
+    static class RecordDataChanges
+    {
+        static readonly GH_Document ghDoc = (Instances.ActiveCanvas?.Document) ?? throw new ArgumentException("No grasshopper document");
+
+        internal static void NickNameChange(IGH_DocumentObject ghObj)
+        {
+            ghDoc.UndoUtil.RecordNickNameEvent("WireTools, Change Nickname", ghObj);
+        }
+
+        internal static void ObjectChange(IGH_DocumentObject ghObj)
+        {
+            ghDoc.UndoUtil.RecordGenericObjectEvent("WireTools, Change Object", ghObj);
         }
     }
 

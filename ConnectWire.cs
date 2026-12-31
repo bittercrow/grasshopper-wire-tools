@@ -1321,6 +1321,8 @@ namespace WireTools
 
             foreach (var input in inputParams)
             {
+                _ghDocument.UndoUtil.RecordWireEvent("WireTools, Wire", input);
+                
                 foreach (var output in outputParams)
                 {
                     if (input.Sources.Contains(output))
@@ -1345,6 +1347,8 @@ namespace WireTools
 
             foreach (var input in inputParams)
             {
+                _ghDocument.UndoUtil.RecordWireEvent("WireTools, Unwire", input);
+                
                 foreach (var output in outputParams)
                 {
                     if (input.Sources.Contains(output))
